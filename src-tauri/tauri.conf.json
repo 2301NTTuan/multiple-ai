@@ -1,6 +1,6 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Switchboard",
+  "productName": "MultiAI",
   "version": "0.1.0",
   "identifier": "com.multipleai.switchboard",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "Switchboard",
+        "title": "MultiAI",
         "width": 1440,
         "height": 900,
         "resizable": true,

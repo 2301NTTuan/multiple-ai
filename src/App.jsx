@@ -70,7 +70,7 @@ export default function App() {
       setChats(all); save('messages', all)
       if (result.providerId !== activeProvider) { setActiveProvider(result.providerId); save('active-provider', result.providerId); notify(`Đã tự chuyển sang ${result.providerName}`) }
     } catch (error) {
-      const failed = [...next, { role: 'assistant', provider: 'Switchboard', text: `Không thể nhận phản hồi từ Codex CLI.\n\n${error.message}` }]
+      const failed = [...next, { role: 'assistant', provider: 'MultiAI', text: `Không thể nhận phản hồi từ Codex CLI.\n\n${error.message}` }]
       const all = { ...userChats, [activeProject]: failed }
       setChats(all); save('messages', all)
     } finally { setPending(false) }
@@ -80,7 +80,7 @@ export default function App() {
 
   return <main className="shell">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-icon"><Layers3 size={17}/></span><b>switchboard</b><button className="icon quiet"><PanelLeftClose size={16}/></button></div>
+      <div className="brand"><span className="brand-icon"><Layers3 size={17}/></span><b>MultiAI</b><button className="icon quiet"><PanelLeftClose size={16}/></button></div>
       <button className="new-chat" onClick={() => { const all = { ...chats, [activeProject]: [] }; setChats(all); save('messages', all); notify('Đã tạo cuộc trò chuyện mới') }}><SquarePen size={15}/> Cuộc trò chuyện mới <kbd>⌘ K</kbd></button>
       <label className="search"><Search size={14}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm project..."/><kbd>⌘ F</kbd></label>
       <div className="section-label">PROJECTS<button className="icon tiny" onClick={() => setModal('project')}><Plus size={15}/></button></div>

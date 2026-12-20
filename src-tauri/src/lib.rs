@@ -240,6 +240,6 @@ pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![run_codex, list_project_files, read_project_file])
         .run(tauri::generate_context!())
-        .expect("error while building Switchboard");
+        .expect("error while building MultiAI");
 }
 

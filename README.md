@@ -1,6 +1,6 @@
-# Switchboard
+# MultiAI
 
-Switchboard is a local Windows desktop workspace for projects and multiple Codex CLI profiles. The Tauri app uses the system WebView2 runtime and does not start a browser or a local web API server.
+MultiAI is a local Windows desktop workspace for projects and multiple Codex CLI profiles. The Tauri app uses the system WebView2 runtime and does not start a browser or a local web API server.
 
 ## Run in development
 
