@@ -1,32 +1,24 @@
-﻿import { useState } from 'react'
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, FileCode2, Folder, GitBranch, Layers3, MoreHorizontal, PanelLeftClose, Plus, Search, Send, Settings2, ShieldCheck, Sparkles, SquarePen, Terminal, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, FileCode2, Folder, GitBranch, Layers3, MoreHorizontal, PanelLeftClose, Plus, Search, Send, Settings2, ShieldCheck, Sparkles, SquarePen, X } from 'lucide-react'
 import './App.css'
 
 const demoProjects = [
-  { id: 'orbit', name: 'orbit-dashboard', path: 'D:/Projects/orbit-dashboard', color: '#8b7cf6' },
-  { id: 'api', name: 'api-gateway', path: 'D:/Projects/api-gateway', color: '#3bbf9a' },
-  { id: 'landing', name: 'landing-page', path: 'D:/Projects/landing-page', color: '#eca65d' },
+  { id: 'multiple-ai', name: 'multiple-ai', path: 'D:/GIT/multiple-ai', color: '#8b7cf6' },
 ]
 const demoProviders = [
-  { id: 'codex-main', name: 'Codex · Personal', vendor: 'OpenAI', model: 'gpt-5-codex', config: '~/.codex', state: 'ready', color: '#70d8ad', enabled: true },
-  { id: 'codex-work', name: 'Codex · Work', vendor: 'OpenAI', model: 'gpt-5-codex', config: '~/.codex-work', state: 'ready', color: '#70d8ad', enabled: true },
-  { id: 'claude', name: 'Claude Code', vendor: 'Anthropic', model: 'claude-sonnet-4', config: '~/.claude', state: 'ready', color: '#d9a783', enabled: true },
-  { id: 'gemini', name: 'Gemini CLI', vendor: 'Google', model: 'gemini-2.5-pro', config: '~/.gemini', state: 'idle', color: '#91a4ff', enabled: true },
-]
-const demoMessages = [
-  { role: 'user', text: 'Review the dashboard layout and suggest how we can make the project switcher easier to scan.' },
-  { role: 'assistant', provider: 'Codex · Personal', text: 'I would make the project switcher a persistent left rail with three cues: a small color marker per project, the active project highlighted with a soft surface, and a short path shown on hover. Keep project actions in a separate menu so the list stays easy to scan.' },
-  { role: 'user', text: 'That makes sense. Can you sketch the component structure?' },
-  { role: 'assistant', provider: 'Codex · Personal', text: 'A simple structure could be:\n\n```text\nAppShell\n├── ProjectSidebar\n│   ├── ProjectList\n│   └── ProviderStatus\n└── Workspace\n    ├── ConversationHeader\n    ├── MessageList\n    └── Composer\n```\n\nKeep the selected project and provider in the app shell. Then each project can have its own conversation state and working directory.' },
+  { id: 'codex-main', name: 'Codex · Personal', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex', state: 'ready', color: '#70d8ad', enabled: true },
+  { id: 'codex-business', name: 'Codex · Business', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex-business', state: 'ready', color: '#70d8ad', enabled: true },
+  { id: 'codex-openai', name: 'Codex · OpenAI', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex-openai', state: 'ready', color: '#70d8ad', enabled: true },
+  { id: 'codex-xingchi', name: 'Codex · Xingchi', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex-xingchi', state: 'ready', color: '#70d8ad', enabled: true },
 ]
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(`switchboard-${key}`)) ?? fallback } catch { return fallback } }
 
 export default function App() {
   const [projects, setProjects] = useState(() => load('projects', demoProjects))
   const [providers, setProviders] = useState(() => load('providers', demoProviders))
-  const [activeProject, setActiveProject] = useState(() => load('active-project', 'orbit'))
+  const [activeProject, setActiveProject] = useState(() => load('active-project', 'multiple-ai'))
   const [activeProvider, setActiveProvider] = useState(() => load('active-provider', 'codex-main'))
-  const [chats, setChats] = useState(() => load('messages', { orbit: demoMessages }))
+  const [chats, setChats] = useState(() => load('messages', {}))
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
   const [query, setQuery] = useState('')
@@ -37,16 +29,30 @@ export default function App() {
   const [projectPath, setProjectPath] = useState('')
   const [providerName, setProviderName] = useState('')
   const [providerConfig, setProviderConfig] = useState('')
+  const [providerCommand, setProviderCommand] = useState('codex')
+  const [files, setFiles] = useState([])
+  const [openedFile, setOpenedFile] = useState(null)
+  const [fileContent, setFileContent] = useState('')
+  const [fileError, setFileError] = useState('')
   const project = projects.find(x => x.id === activeProject) || projects[0]
   const provider = providers.find(x => x.id === activeProvider) || providers[0]
   const messages = chats[activeProject] || []
+  useEffect(() => {
+    if (!project?.path || !window.__TAURI_INTERNALS__) return
+    invoke('list_project_files', { projectPath: project.path }).then(setFiles).catch(() => setFiles([]))
+  }, [project?.path])
+  const openFile = async file => {
+    setOpenedFile(file); setFileContent(''); setFileError('')
+    try { setFileContent(await invoke('read_project_file', { projectPath: project.path, relativePath: file.path })) }
+    catch (error) { setFileError(String(error)) }
+  }
   const save = (key, value) => localStorage.setItem(`switchboard-${key}`, JSON.stringify(value))
   const notify = text => { setToast(text); setTimeout(() => setToast(''), 2200) }
   const selectProject = id => { setActiveProject(id); save('active-project', id) }
   const selectProvider = id => { setActiveProvider(id); save('active-provider', id); setMenu(false); notify(`Đang dùng ${providers.find(x => x.id === id)?.name}`) }
   const move = (i, d) => { const n = i + d; if (n < 0 || n >= providers.length) return; const next = [...providers]; [next[i], next[n]] = [next[n], next[i]]; setProviders(next); save('providers', next) }
   const addProject = e => { e.preventDefault(); const id = `project-${Date.now()}`; const next = [...projects, { id, name: projectName.trim(), path: projectPath.trim(), color: '#74a5db' }]; setProjects(next); save('projects', next); selectProject(id); setProjectName(''); setProjectPath(''); setModal(''); notify('Đã thêm project') }
-  const addProvider = e => { e.preventDefault(); const next = [...providers, { id: `provider-${Date.now()}`, name: providerName.trim(), vendor: 'Custom CLI', model: 'Configured locally', config: providerConfig.trim(), command: 'codex', state: 'idle', color: '#a7a1c2', enabled: true }]; setProviders(next); save('providers', next); setProviderName(''); setProviderConfig(''); setModal(''); notify('Đã thêm provider') }
+  const addProvider = e => { e.preventDefault(); const next = [...providers, { id: `provider-${Date.now()}`, name: providerName.trim(), vendor: 'Custom CLI', model: 'Configured locally', config: providerConfig.trim(), command: providerCommand.trim() || 'codex', state: 'idle', color: '#a7a1c2', enabled: true }]; setProviders(next); save('providers', next); setProviderName(''); setProviderConfig(''); setProviderCommand('codex'); setModal(''); notify('Đã thêm provider') }
   const send = async e => {
     e.preventDefault()
     if (!draft.trim() || pending) return
@@ -89,12 +95,13 @@ export default function App() {
         <div className="messages">{messages.length ? messages.map((m, i) => <article className="message" key={`${activeProject}-${i}`}><span className={`msg-avatar ${m.role}`}>{m.role === 'assistant' ? '✳' : 'T'}</span><div><header><b>{m.role === 'assistant' ? m.provider || provider.name : 'Bạn'}</b>{m.role === 'assistant' && <small>{provider.model}</small>}</header><div className="msg-text">{m.text.split(/(```[\s\S]*?```)/g).map((p, j) => p.startsWith('```') ? <pre key={j}>{p.replace(/^```\w*\n?|```$/g, '')}</pre> : <p key={j}>{p}</p>)}</div></div></article>) : <div className="empty"><span><Sparkles size={21}/></span><h2>Bắt đầu với {project?.name}</h2><p>Trao đổi với AI về code trong project này.</p><div><button onClick={() => setDraft('Tóm tắt cấu trúc project này')}>Tóm tắt cấu trúc project <ArrowRight size={13}/></button><button onClick={() => setDraft('Review những thay đổi gần đây')}>Review thay đổi gần đây <ArrowRight size={13}/></button></div></div>}</div>
         <div className="composer-wrap"><form className="composer" onSubmit={send}><textarea rows="1" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) } }} placeholder={pending ? "Codex đang làm việc..." : "Nhắn tin cho AI..."} disabled={pending}/><div><button type="button" className="icon" onClick={() => notify('Đính kèm file sẽ có khi kết nối workspace')}><Plus size={16}/></button><span/><button type="button" className="model" onClick={() => setMenu(true)}>✳ &nbsp;{provider.model}<ChevronDown size={13}/></button><button className="send" disabled={!draft.trim() || pending} aria-label="Gửi"><Send size={15}/></button></div></form><p className="disclaimer">AI có thể mắc lỗi. Kiểm tra lại câu trả lời trước khi áp dụng vào code.</p></div>
       </section>
-      <aside className="rail"><div className="section-label">WORKSPACE<button className="icon tiny"><Plus size={14}/></button></div><div className="project-card"><div className="card-top"><span><Folder size={14}/></span><button className="icon tiny"><MoreHorizontal size={15}/></button></div><b>{project?.name}</b><small>{project?.path}</small><hr/><label>Provider đang dùng<strong><i/> {provider?.name}</strong></label><label>Fallback kế tiếp<strong>{nextProvider?.name || 'Chưa có'}</strong></label><button className="switch" onClick={() => setMenu(true)}>Chuyển provider <ArrowRight size={14}/></button></div><div className="section-label recent">RECENT FILES<button className="icon tiny"><MoreHorizontal size={14}/></button></div><div className="files"><button><FileCode2/>Dashboard.tsx <small>L 128</small></button><button><FileCode2/>sidebar.css <small>L 42</small></button><button><Terminal/>package.json <small>L 1</small></button></div><div className="local-note"><ShieldCheck size={14}/>Project files stay on your machine</div></aside></div>
+      <aside className="rail"><div className="section-label">WORKSPACE</div><div className="project-card"><div className="card-top"><span><Folder size={14}/></span><button className="icon tiny" onClick={() => setModal('project')}><MoreHorizontal size={15}/></button></div><b>{project?.name}</b><small>{project?.path}</small><hr/><label>Provider đang dùng<strong><i/> {provider?.name}</strong></label><label>Fallback kế tiếp<strong>{nextProvider?.name || 'Chưa có'}</strong></label><button className="switch" onClick={() => setMenu(true)}>Chuyển provider <ArrowRight size={14}/></button></div><div className="section-label recent">EXPLORER <small>{files.length}</small></div><div className="files explorer">{files.length ? files.map(file => <button key={file.path} style={{ paddingLeft: `${4 + file.depth * 11}px` }} onClick={() => file.directory ? null : openFile(file)} title={file.path} className={file.directory ? 'folder-row' : ''}>{file.directory ? <Folder/> : <FileCode2/>}{file.name}</button>) : <p className="explorer-empty">Mở project local để xem file.</p>}</div><div className="local-note"><ShieldCheck size={14}/>Project files stay on your machine</div></aside></div>
       <footer className="status"><span><i/>Ready · {project?.path}</span><span>UTF-8 <b>JavaScript React</b> Ln 1, Col 1</span></footer>
     </section>
 
     {modal === 'settings' && <div className="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal('') }}><section className="settings"><header><div><small>SETTINGS</small><h2>AI provider priority</h2><p>Kéo thứ tự provider để cấu hình tuyến fallback.</p></div><button className="icon" onClick={() => setModal('')}><X size={18}/></button></header><div className="notice"><Sparkles size={15}/>Provider đang chọn: <b>{provider?.name}</b>. Dùng nút chuyển nhanh ở sidebar để đổi ngay.</div><div className="priority">{providers.map((x, i) => <div className={`priority-row ${x.id === activeProvider ? 'current' : ''}`} key={x.id}><span className="rank">{String(i + 1).padStart(2, '0')}</span><span className="provider-icon" style={{ '--color': x.color }}>✳</span><span className="provider-data"><b>{x.name} {x.id === activeProvider && <em>ĐANG DÙNG</em>}</b><small>{x.vendor} · {x.model} · {x.config}</small></span><span className="health"><i className={x.state}/> {x.state === 'ready' ? 'Ready' : 'Idle'}</span><button className="icon reorder" disabled={!i} onClick={() => move(i, -1)} aria-label="Tăng ưu tiên"><ArrowUp size={14}/></button><button className="icon reorder" disabled={i === providers.length - 1} onClick={() => move(i, 1)} aria-label="Giảm ưu tiên"><ArrowDown size={14}/></button><button className={`toggle ${x.enabled ? 'on' : ''}`} onClick={() => { const next = providers.map(y => y.id === x.id ? { ...y, enabled: !y.enabled } : y); setProviders(next); save('providers', next) }}><span/></button></div>)}</div><button className="add" onClick={() => setModal('provider')}><Plus size={15}/> Thêm provider</button><footer><span>Thay đổi thứ tự được lưu tự động.</span><button className="primary" onClick={() => setModal('')}>Xong</button></footer></section></div>}
-    {(modal === 'project' || modal === 'provider') && <div className="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal('') }}><form className="form-modal" onSubmit={modal === 'project' ? addProject : addProvider}><header><div><small>{modal === 'project' ? 'WORKSPACE' : 'AI PROVIDER'}</small><h2>{modal === 'project' ? 'Thêm project' : 'Thêm cấu hình local'}</h2><p>{modal === 'project' ? 'Project trỏ đến thư mục source trên máy.' : 'Trỏ đến thư mục config đã cài trên máy.'}</p></div><button type="button" className="icon" onClick={() => setModal('')}><X size={18}/></button></header><label>{modal === 'project' ? 'Tên project' : 'Tên hiển thị'}<input autoFocus value={modal === 'project' ? projectName : providerName} onChange={e => modal === 'project' ? setProjectName(e.target.value) : setProviderName(e.target.value)} placeholder={modal === 'project' ? 'my-app' : 'Codex · Backup'}/></label><label>{modal === 'project' ? 'Đường dẫn thư mục' : 'Thư mục config'}<input value={modal === 'project' ? projectPath : providerConfig} onChange={e => modal === 'project' ? setProjectPath(e.target.value) : setProviderConfig(e.target.value)} placeholder={modal === 'project' ? 'D:/Projects/my-app' : 'C:/Users/you/.codex-backup'}/></label>{modal === 'provider' && <p className="hint">Cấu hình này sẽ được dùng làm profile riêng cho CLI adapter.</p>}<footer><button type="button" className="cancel" onClick={() => setModal('')}>Huỷ</button><button className="primary" disabled={modal === 'project' ? !projectName.trim() || !projectPath.trim() : !providerName.trim() || !providerConfig.trim()}>{modal === 'project' ? 'Thêm project' : 'Thêm provider'}</button></footer></form></div>}
+    {(modal === 'project' || modal === 'provider') && <div className="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal('') }}><form className="form-modal" onSubmit={modal === 'project' ? addProject : addProvider}><header><div><small>{modal === 'project' ? 'WORKSPACE' : 'AI PROVIDER'}</small><h2>{modal === 'project' ? 'Thêm project' : 'Thêm cấu hình local'}</h2><p>{modal === 'project' ? 'Project trỏ đến thư mục source trên máy.' : 'Trỏ đến thư mục config đã cài trên máy.'}</p></div><button type="button" className="icon" onClick={() => setModal('')}><X size={18}/></button></header><label>{modal === 'project' ? 'Tên project' : 'Tên hiển thị'}<input autoFocus value={modal === 'project' ? projectName : providerName} onChange={e => modal === 'project' ? setProjectName(e.target.value) : setProviderName(e.target.value)} placeholder={modal === 'project' ? 'my-app' : 'Codex · Backup'}/></label><label>{modal === 'project' ? 'Đường dẫn thư mục' : 'Thư mục config'}<input value={modal === 'project' ? projectPath : providerConfig} onChange={e => modal === 'project' ? setProjectPath(e.target.value) : setProviderConfig(e.target.value)} placeholder={modal === 'project' ? 'D:/Projects/my-app' : 'C:/Users/you/.codex-backup'}/></label>{modal === 'provider' && <><label>Tên lệnh CLI<input value={providerCommand} onChange={e => setProviderCommand(e.target.value)} placeholder="codex"/></label><p className="hint">Dùng tên wrapper nếu bạn có nhiều lệnh Codex riêng trong PATH.</p></>}<footer><button type="button" className="cancel" onClick={() => setModal('')}>Huỷ</button><button className="primary" disabled={modal === 'project' ? !projectName.trim() || !projectPath.trim() : !providerName.trim() || !providerConfig.trim()}>{modal === 'project' ? 'Thêm project' : 'Thêm provider'}</button></footer></form></div>}
+    {openedFile && <div className="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setOpenedFile(null) }}><section className="file-modal"><header><div><small>PROJECT FILE</small><h2>{openedFile.path}</h2></div><button className="icon" onClick={() => setOpenedFile(null)}><X size={18}/></button></header>{fileError ? <p className="file-error">{fileError}</p> : <pre>{fileContent || 'Loading...'}</pre>}</section></div>}
     {toast && <div className="toast"><Check size={14}/>{toast}</div>}
   </main>
 }
