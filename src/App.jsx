@@ -28,6 +28,7 @@ export default function App() {
   const [activeProvider, setActiveProvider] = useState(() => load('active-provider', 'codex-main'))
   const [chats, setChats] = useState(() => load('messages', { orbit: demoMessages }))
   const [draft, setDraft] = useState('')
+  const [pending, setPending] = useState(false)
   const [query, setQuery] = useState('')
   const [menu, setMenu] = useState(false)
   const [modal, setModal] = useState('')
@@ -45,8 +46,29 @@ export default function App() {
   const selectProvider = id => { setActiveProvider(id); save('active-provider', id); setMenu(false); notify(`Đang dùng ${providers.find(x => x.id === id)?.name}`) }
   const move = (i, d) => { const n = i + d; if (n < 0 || n >= providers.length) return; const next = [...providers]; [next[i], next[n]] = [next[n], next[i]]; setProviders(next); save('providers', next) }
   const addProject = e => { e.preventDefault(); const id = `project-${Date.now()}`; const next = [...projects, { id, name: projectName.trim(), path: projectPath.trim(), color: '#74a5db' }]; setProjects(next); save('projects', next); selectProject(id); setProjectName(''); setProjectPath(''); setModal(''); notify('Đã thêm project') }
-  const addProvider = e => { e.preventDefault(); const next = [...providers, { id: `provider-${Date.now()}`, name: providerName.trim(), vendor: 'Custom CLI', model: 'Configured locally', config: providerConfig.trim(), state: 'idle', color: '#a7a1c2', enabled: true }]; setProviders(next); save('providers', next); setProviderName(''); setProviderConfig(''); setModal(''); notify('Đã thêm provider') }
-  const send = e => { e.preventDefault(); if (!draft.trim()) return; const next = [...messages, { role: 'user', text: draft.trim() }]; const all = { ...chats, [activeProject]: next }; setChats(all); save('messages', all); setDraft('') }
+  const addProvider = e => { e.preventDefault(); const next = [...providers, { id: `provider-${Date.now()}`, name: providerName.trim(), vendor: 'Custom CLI', model: 'Configured locally', config: providerConfig.trim(), command: 'codex', state: 'idle', color: '#a7a1c2', enabled: true }]; setProviders(next); save('providers', next); setProviderName(''); setProviderConfig(''); setModal(''); notify('Đã thêm provider') }
+  const send = async e => {
+    e.preventDefault()
+    if (!draft.trim() || pending) return
+    const prompt = draft.trim()
+    const prior = messages
+    const next = [...prior, { role: 'user', text: prompt }]
+    const userChats = { ...chats, [activeProject]: next }
+    setChats(userChats); save('messages', userChats); setDraft(''); setPending(true)
+    try {
+      const response = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectPath: project.path, prompt, history: prior, providers, activeProviderId: activeProvider }) })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.details?.join('\n') || result.error || 'Không gọi được Codex CLI')
+      const answer = [...next, { role: 'assistant', provider: result.providerName, text: result.answer }]
+      const all = { ...userChats, [activeProject]: answer }
+      setChats(all); save('messages', all)
+      if (result.providerId !== activeProvider) { setActiveProvider(result.providerId); save('active-provider', result.providerId); notify(`Đã tự chuyển sang ${result.providerName}`) }
+    } catch (error) {
+      const failed = [...next, { role: 'assistant', provider: 'Switchboard', text: `Không thể nhận phản hồi từ Codex CLI.\n\n${error.message}` }]
+      const all = { ...userChats, [activeProject]: failed }
+      setChats(all); save('messages', all)
+    } finally { setPending(false) }
+  }
   const activeList = providers.filter(x => x.enabled)
   const nextProvider = activeList.find((x, i) => i > 0 && x.id !== activeProvider)
 
@@ -65,7 +87,7 @@ export default function App() {
     <section className="main"><header className="topbar"><div className="crumb"><span><Folder size={14}/>{project?.name}</span><ChevronDown size={13}/><span><GitBranch size={13}/>main</span></div><div className="top-actions"><label><i/> LOCAL</label><button className="icon"><CircleHelp size={16}/></button><button className="icon" onClick={() => setModal('settings')}><Settings2 size={16}/></button></div></header>
       <div className="work"><section className="conversation"><div className="heading"><div><div className="eyebrow">— &nbsp; WORKSPACE &nbsp; —</div><h1>{project?.name}</h1><p><Folder size={12}/>{project?.path}</p></div><button className="icon"><MoreHorizontal size={18}/></button></div>
         <div className="messages">{messages.length ? messages.map((m, i) => <article className="message" key={`${activeProject}-${i}`}><span className={`msg-avatar ${m.role}`}>{m.role === 'assistant' ? '✳' : 'T'}</span><div><header><b>{m.role === 'assistant' ? m.provider || provider.name : 'Bạn'}</b>{m.role === 'assistant' && <small>{provider.model}</small>}</header><div className="msg-text">{m.text.split(/(```[\s\S]*?```)/g).map((p, j) => p.startsWith('```') ? <pre key={j}>{p.replace(/^```\w*\n?|```$/g, '')}</pre> : <p key={j}>{p}</p>)}</div></div></article>) : <div className="empty"><span><Sparkles size={21}/></span><h2>Bắt đầu với {project?.name}</h2><p>Trao đổi với AI về code trong project này.</p><div><button onClick={() => setDraft('Tóm tắt cấu trúc project này')}>Tóm tắt cấu trúc project <ArrowRight size={13}/></button><button onClick={() => setDraft('Review những thay đổi gần đây')}>Review thay đổi gần đây <ArrowRight size={13}/></button></div></div>}</div>
-        <div className="composer-wrap"><form className="composer" onSubmit={send}><textarea rows="1" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) } }} placeholder="Nhắn tin cho AI..."/><div><button type="button" className="icon" onClick={() => notify('Đính kèm file sẽ có khi kết nối workspace')}><Plus size={16}/></button><span/><button type="button" className="model" onClick={() => setMenu(true)}>✳ &nbsp;{provider.model}<ChevronDown size={13}/></button><button className="send" disabled={!draft.trim()} aria-label="Gửi"><Send size={15}/></button></div></form><p className="disclaimer">AI có thể mắc lỗi. Kiểm tra lại câu trả lời trước khi áp dụng vào code.</p></div>
+        <div className="composer-wrap"><form className="composer" onSubmit={send}><textarea rows="1" value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(e) } }} placeholder={pending ? "Codex đang làm việc..." : "Nhắn tin cho AI..."} disabled={pending}/><div><button type="button" className="icon" onClick={() => notify('Đính kèm file sẽ có khi kết nối workspace')}><Plus size={16}/></button><span/><button type="button" className="model" onClick={() => setMenu(true)}>✳ &nbsp;{provider.model}<ChevronDown size={13}/></button><button className="send" disabled={!draft.trim() || pending} aria-label="Gửi"><Send size={15}/></button></div></form><p className="disclaimer">AI có thể mắc lỗi. Kiểm tra lại câu trả lời trước khi áp dụng vào code.</p></div>
       </section>
       <aside className="rail"><div className="section-label">WORKSPACE<button className="icon tiny"><Plus size={14}/></button></div><div className="project-card"><div className="card-top"><span><Folder size={14}/></span><button className="icon tiny"><MoreHorizontal size={15}/></button></div><b>{project?.name}</b><small>{project?.path}</small><hr/><label>Provider đang dùng<strong><i/> {provider?.name}</strong></label><label>Fallback kế tiếp<strong>{nextProvider?.name || 'Chưa có'}</strong></label><button className="switch" onClick={() => setMenu(true)}>Chuyển provider <ArrowRight size={14}/></button></div><div className="section-label recent">RECENT FILES<button className="icon tiny"><MoreHorizontal size={14}/></button></div><div className="files"><button><FileCode2/>Dashboard.tsx <small>L 128</small></button><button><FileCode2/>sidebar.css <small>L 42</small></button><button><Terminal/>package.json <small>L 1</small></button></div><div className="local-note"><ShieldCheck size={14}/>Project files stay on your machine</div></aside></div>
       <footer className="status"><span><i/>Ready · {project?.path}</span><span>UTF-8 <b>JavaScript React</b> Ln 1, Col 1</span></footer>
@@ -76,4 +98,3 @@ export default function App() {
     {toast && <div className="toast"><Check size={14}/>{toast}</div>}
   </main>
 }
-
