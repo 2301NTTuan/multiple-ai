@@ -21,7 +21,8 @@ Installers are written to `src-tauri/target/release/bundle`.
 
 - Keep multiple local project folders and separate chat history by project.
 - Browse project files and open a read-only text preview.
-- Add Codex CLI profiles by pointing to folders containing their config and credentials.
+- Start with the OpenAI, Business, Xingchi, and OpenMinds Codex profiles, using their matching `~/.codex-*` folders.
+- Add extra Codex CLI profiles by pointing to folders containing their config and credentials.
 - Reorder or disable profiles, switch immediately, and fall back to another enabled profile after a CLI failure.
 - Keep app settings and chat history in local WebView storage.
 

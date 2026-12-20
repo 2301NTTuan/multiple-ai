@@ -8,18 +8,37 @@ const demoProjects = [
   { id: 'multiple-ai', name: 'multiple-ai', path: 'D:/GIT/multiple-ai', color: '#8b7cf6' },
 ]
 const demoProviders = [
-  { id: 'codex-main', name: 'Codex · Personal', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex', state: 'ready', color: '#70d8ad', enabled: true },
-  { id: 'codex-business', name: 'Codex · Business', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex-business', state: 'ready', color: '#70d8ad', enabled: true },
   { id: 'codex-openai', name: 'Codex · OpenAI', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex-openai', state: 'ready', color: '#70d8ad', enabled: true },
+  { id: 'codex-business', name: 'Codex · Business', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex-business', state: 'ready', color: '#70d8ad', enabled: true },
   { id: 'codex-xingchi', name: 'Codex · Xingchi', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex-xingchi', state: 'ready', color: '#70d8ad', enabled: true },
+  { id: 'codex-openminds', name: 'Codex · OpenMinds', vendor: 'Codex CLI', model: 'Codex', config: '~/.codex-openminds', state: 'ready', color: '#70d8ad', enabled: true },
 ]
 const load = (key, fallback) => { try { return JSON.parse(localStorage.getItem(`switchboard-${key}`)) ?? fallback } catch { return fallback } }
+const loadProviders = () => {
+  const stored = load('providers', [])
+  const saved = Array.isArray(stored) ? stored.filter(item => item && typeof item === 'object') : []
+  const savedById = new Map(saved.map(item => [item.id, item]))
+  if (!savedById.has('codex-business') && savedById.has('codex-work')) savedById.set('codex-business', savedById.get('codex-work'))
+  const validIds = new Set(demoProviders.map(item => item.id))
+  const legacyProfiles = saved.some(item => ['codex-main', 'codex-work', 'claude', 'gemini'].includes(item.id))
+  const savedOrder = saved.map(item => item.id === 'codex-work' ? 'codex-business' : item.id).filter(id => validIds.has(id))
+  const order = legacyProfiles ? demoProviders.map(item => item.id) : [...savedOrder, ...demoProviders.map(item => item.id)]
+  return [...new Set(order)].map(id => {
+    const defaults = demoProviders.find(item => item.id === id)
+    const previous = savedById.get(id)
+    return { ...defaults, enabled: previous?.enabled ?? true, command: previous?.command || 'codex' }
+  })
+}
 
 export default function App() {
   const [projects, setProjects] = useState(() => load('projects', demoProjects))
-  const [providers, setProviders] = useState(() => load('providers', demoProviders))
+  const [providers, setProviders] = useState(loadProviders)
   const [activeProject, setActiveProject] = useState(() => load('active-project', 'multiple-ai'))
-  const [activeProvider, setActiveProvider] = useState(() => load('active-provider', 'codex-main'))
+  const [activeProvider, setActiveProvider] = useState(() => {
+    const saved = load('active-provider', 'codex-openai')
+    const migrated = saved === 'codex-main' ? 'codex-openai' : saved === 'codex-work' ? 'codex-business' : saved
+    return demoProviders.some(item => item.id === migrated) ? migrated : 'codex-openai'
+  })
   const [chats, setChats] = useState(() => load('messages', {}))
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState(false)
@@ -49,6 +68,8 @@ export default function App() {
     catch (error) { setFileError(String(error)) }
   }
   const save = (key, value) => localStorage.setItem(`switchboard-${key}`, JSON.stringify(value))
+  useEffect(() => { save('providers', providers) }, [providers])
+  useEffect(() => { save('active-provider', activeProvider) }, [activeProvider])
   const notify = text => { setToast(text); setTimeout(() => setToast(''), 2200) }
   const chooseDirectory = async setter => {
     try {
