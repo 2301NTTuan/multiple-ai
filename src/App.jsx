@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
+import { invoke, isTauri } from '@tauri-apps/api/core'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, FileCode2, Folder, FolderOpen, GitBranch, Layers3, MoreHorizontal, PanelLeftClose, Plus, Search, Send, Settings2, ShieldCheck, Sparkles, SquarePen, X } from 'lucide-react'
 import './App.css'
@@ -59,7 +59,7 @@ export default function App() {
   const provider = providers.find(x => x.id === activeProvider) || providers[0]
   const messages = chats[activeProject] || []
   useEffect(() => {
-    if (!project?.path || !window.__TAURI_INTERNALS__) return
+    if (!project?.path || !isTauri()) return
     invoke('list_project_files', { projectPath: project.path }).then(setFiles).catch(() => setFiles([]))
   }, [project?.path])
   const openFile = async file => {
@@ -91,9 +91,18 @@ export default function App() {
     const userChats = { ...chats, [activeProject]: next }
     setChats(userChats); save('messages', userChats); setDraft(''); setPending(true)
     try {
-      const response = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectPath: project.path, prompt, history: prior, providers, activeProviderId: activeProvider }) })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.details?.join('\n') || result.error || 'Không gọi được Codex CLI')
+      let result
+      if (isTauri()) {
+        result = await invoke('run_codex', { request: { projectPath: project.path, prompt, history: prior, providers, activeProviderId: activeProvider } })
+      } else {
+        const response = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectPath: project.path, prompt, history: prior, providers, activeProviderId: activeProvider }) })
+        const contentType = response.headers.get('content-type') || ''
+        if (!contentType.includes('application/json')) {
+          throw new Error(`Local API trả về nội dung không phải JSON (HTTP ${response.status}). Hãy mở MultiAI desktop để chạy Codex CLI trực tiếp.`)
+        }
+        result = await response.json()
+        if (!response.ok) throw new Error(result.details?.join('\n') || result.error || 'Không gọi được Codex CLI')
+      }
       const answer = [...next, { role: 'assistant', provider: result.providerName, text: result.answer }]
       const all = { ...userChats, [activeProject]: answer }
       setChats(all); save('messages', all)
@@ -129,7 +138,7 @@ export default function App() {
     </section>
 
     {modal === 'settings' && <div className="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal('') }}><section className="settings"><header><div><small>SETTINGS</small><h2>AI provider priority</h2><p>Kéo thứ tự provider để cấu hình tuyến fallback.</p></div><button className="icon" onClick={() => setModal('')}><X size={18}/></button></header><div className="notice"><Sparkles size={15}/>Provider đang chọn: <b>{provider?.name}</b>. Dùng nút chuyển nhanh ở sidebar để đổi ngay.</div><div className="priority">{providers.map((x, i) => <div className={`priority-row ${x.id === activeProvider ? 'current' : ''}`} key={x.id}><span className="rank">{String(i + 1).padStart(2, '0')}</span><span className="provider-icon" style={{ '--color': x.color }}>✳</span><span className="provider-data"><b>{x.name} {x.id === activeProvider && <em>ĐANG DÙNG</em>}</b><small>{x.vendor} · {x.model} · {x.config}</small></span><span className="health"><i className={x.state}/> {x.state === 'ready' ? 'Ready' : 'Idle'}</span><button className="icon reorder" disabled={!i} onClick={() => move(i, -1)} aria-label="Tăng ưu tiên"><ArrowUp size={14}/></button><button className="icon reorder" disabled={i === providers.length - 1} onClick={() => move(i, 1)} aria-label="Giảm ưu tiên"><ArrowDown size={14}/></button><button className={`toggle ${x.enabled ? 'on' : ''}`} onClick={() => { const next = providers.map(y => y.id === x.id ? { ...y, enabled: !y.enabled } : y); setProviders(next); save('providers', next) }}><span/></button></div>)}</div><button className="add" onClick={() => setModal('provider')}><Plus size={15}/> Thêm provider</button><footer><span>Thay đổi thứ tự được lưu tự động.</span><button className="primary" onClick={() => setModal('')}>Xong</button></footer></section></div>}
-    {(modal === 'project' || modal === 'provider') && <div className="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal('') }}><form className="form-modal" onSubmit={modal === 'project' ? addProject : addProvider}><header><div><small>{modal === 'project' ? 'WORKSPACE' : 'AI PROVIDER'}</small><h2>{modal === 'project' ? 'Thêm project' : 'Thêm cấu hình local'}</h2><p>{modal === 'project' ? 'Project trỏ đến thư mục source trên máy.' : 'Trỏ đến thư mục config đã cài trên máy.'}</p></div><button type="button" className="icon" onClick={() => setModal('')}><X size={18}/></button></header><label>{modal === 'project' ? 'Tên project' : 'Tên hiển thị'}<input autoFocus value={modal === 'project' ? projectName : providerName} onChange={e => modal === 'project' ? setProjectName(e.target.value) : setProviderName(e.target.value)} placeholder={modal === 'project' ? 'my-app' : 'Codex · Backup'}/></label><label>{modal === 'project' ? 'Đường dẫn thư mục' : 'Thư mục config'}<div className="path-picker"><input readOnly={Boolean(window.__TAURI_INTERNALS__)} value={modal === 'project' ? projectPath : providerConfig} onChange={e => modal === 'project' ? setProjectPath(e.target.value) : setProviderConfig(e.target.value)} placeholder={modal === 'project' ? 'Chưa chọn thư mục' : 'Chưa chọn thư mục config'}/>{window.__TAURI_INTERNALS__ && <button type="button" onClick={() => chooseDirectory(modal === 'project' ? setProjectPath : setProviderConfig)}><FolderOpen size={15}/> Chọn thư mục</button>}</div></label>{modal === 'provider' && <><label>Tên lệnh CLI<input value={providerCommand} onChange={e => setProviderCommand(e.target.value)} placeholder="codex"/></label><p className="hint">Dùng tên wrapper nếu bạn có nhiều lệnh Codex riêng trong PATH.</p></>}<footer><button type="button" className="cancel" onClick={() => setModal('')}>Huỷ</button><button className="primary" disabled={modal === 'project' ? !projectName.trim() || !projectPath.trim() : !providerName.trim() || !providerConfig.trim()}>{modal === 'project' ? 'Thêm project' : 'Thêm provider'}</button></footer></form></div>}
+    {(modal === 'project' || modal === 'provider') && <div className="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal('') }}><form className="form-modal" onSubmit={modal === 'project' ? addProject : addProvider}><header><div><small>{modal === 'project' ? 'WORKSPACE' : 'AI PROVIDER'}</small><h2>{modal === 'project' ? 'Thêm project' : 'Thêm cấu hình local'}</h2><p>{modal === 'project' ? 'Project trỏ đến thư mục source trên máy.' : 'Trỏ đến thư mục config đã cài trên máy.'}</p></div><button type="button" className="icon" onClick={() => setModal('')}><X size={18}/></button></header><label>{modal === 'project' ? 'Tên project' : 'Tên hiển thị'}<input autoFocus value={modal === 'project' ? projectName : providerName} onChange={e => modal === 'project' ? setProjectName(e.target.value) : setProviderName(e.target.value)} placeholder={modal === 'project' ? 'my-app' : 'Codex · Backup'}/></label><label>{modal === 'project' ? 'Đường dẫn thư mục' : 'Thư mục config'}<div className="path-picker"><input readOnly={isTauri()} value={modal === 'project' ? projectPath : providerConfig} onChange={e => modal === 'project' ? setProjectPath(e.target.value) : setProviderConfig(e.target.value)} placeholder={modal === 'project' ? 'Chưa chọn thư mục' : 'Chưa chọn thư mục config'}/>{isTauri() && <button type="button" onClick={() => chooseDirectory(modal === 'project' ? setProjectPath : setProviderConfig)}><FolderOpen size={15}/> Chọn thư mục</button>}</div></label>{modal === 'provider' && <><label>Tên lệnh CLI<input value={providerCommand} onChange={e => setProviderCommand(e.target.value)} placeholder="codex"/></label><p className="hint">Dùng tên wrapper nếu bạn có nhiều lệnh Codex riêng trong PATH.</p></>}<footer><button type="button" className="cancel" onClick={() => setModal('')}>Huỷ</button><button className="primary" disabled={modal === 'project' ? !projectName.trim() || !projectPath.trim() : !providerName.trim() || !providerConfig.trim()}>{modal === 'project' ? 'Thêm project' : 'Thêm provider'}</button></footer></form></div>}
     {openedFile && <div className="backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setOpenedFile(null) }}><section className="file-modal"><header><div><small>PROJECT FILE</small><h2>{openedFile.path}</h2></div><button className="icon" onClick={() => setOpenedFile(null)}><X size={18}/></button></header>{fileError ? <p className="file-error">{fileError}</p> : <pre>{fileContent || 'Loading...'}</pre>}</section></div>}
     {toast && <div className="toast"><Check size={14}/>{toast}</div>}
   </main>
