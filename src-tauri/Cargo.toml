@@ -2,8 +2,8 @@
 name = "app"
 version = "0.2.0-1"
 description = "MultiAI local multi-agent workspace"
-license = ""
-repository = ""
+license = "MIT"
+repository = "https://github.com/2301NTTuan/multiple-ai"
 edition = "2024"
 rust-version = "1.92"
 

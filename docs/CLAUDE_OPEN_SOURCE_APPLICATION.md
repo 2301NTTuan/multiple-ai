@@ -18,7 +18,7 @@ Public GitHub API snapshot: 0 stars, 0 forks, 0 open issues, 0 releases, 0 relea
 
 ## Roadmap
 
-Resolve the public-history privacy issue and confirm source/artwork licensing; qualify the desktop flows with real authenticated CLIs; verify isolated and clean-machine installation; improve failure recovery and automated coverage; then invite community feedback and contributions. Cross-platform support is an investigation, not a current feature.
+Resolve the public-history privacy issue; qualify the desktop flows with real authenticated CLIs; verify isolated and clean-machine installation; improve failure recovery and automated coverage; then invite community feedback and contributions. Owner rights for the MIT-licensed source and project artwork are confirmed. Cross-platform support is an investigation, not a current feature.
 
 ## Draft application answers
 
@@ -32,7 +32,7 @@ I would use Claude to maintain and review the open-source codebase, improve the 
 
 ### C. Other info
 
-MultiAI is a local-first Windows beta candidate that supports Codex CLI and Claude Code through their official command-line authentication flows. The current automated suite has 7 Node tests and 11 Rust tests. Authenticated desktop E2E, clean-machine installation, and public beta distribution remain pending. The GitHub repository is public, but no release or adoption metrics are available. I am seeking an exception review because the project is early-stage and does not currently meet the program's published dependency, contribution, or project-impact thresholds. I will submit only after resolving the repository privacy blocker and confirming the project and branded icon licensing rights.
+MultiAI is a local-first Windows beta candidate that supports Codex CLI and Claude Code through their official command-line authentication flows. The current automated suite has 7 Node tests and 11 Rust tests. Authenticated desktop E2E, clean-machine installation, and public beta distribution remain pending. The GitHub repository is public, but no release or adoption metrics are available. I am seeking an exception review because the project is early-stage and does not currently meet the program's published dependency, contribution, or project-impact thresholds. I will submit only after resolving the repository privacy blocker.
 
 ## Eligibility review
 

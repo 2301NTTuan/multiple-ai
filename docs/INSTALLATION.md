@@ -1,6 +1,6 @@
 # Windows installation
 
-The candidate beta is version 0.2.0-1 for Windows x64. Publication is currently blocked by the unresolved public-history privacy finding and pending license-rights confirmation. Do not download or install a local target build as a public release.
+The candidate beta is version 0.2.0-1 for Windows x64. Publication remains blocked by the historical local development path in public Git history. The owner has confirmed MIT licensing for owner-owned source and project artwork. Do not download or install a local target build as a public release.
 
 ## Candidate installers
 

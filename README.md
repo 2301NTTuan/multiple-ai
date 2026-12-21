@@ -34,7 +34,7 @@ Windows x64 is the only configured and qualified target. The desktop app require
 
 ## Install
 
-No public beta package is currently cleared for download. The candidate version is 0.2.0-1; release preparation is blocked by a historical local user-profile path in public Git history and pending owner confirmation of license rights. Do not install old local build artifacts from src-tauri/target.
+The candidate beta version is 0.2.0-1. Public beta distribution remains blocked while a historical local development path in public Git history is reviewed. Do not install old local build artifacts from src-tauri/target.
 
 ## Build from source
 
@@ -55,7 +55,7 @@ MultiAI stores project/profile settings and visible chat history in local WebVie
 - Claude Code requires the desktop application; browser development mode supports Codex only. Authenticated Claude requests remain pending owner login.
 - The project checkpoint is prompt-based; automatic quality and completeness of updates are not guaranteed.
 - The initial beta is unsigned and clean-machine installation/upgrade remain unverified.
-- The source has no granted license yet. Review docs/LICENSING_REVIEW.md.
+- MultiAI-authored source and branded artwork use MIT; third-party terms are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Contributing and roadmap
 
@@ -63,4 +63,4 @@ See CONTRIBUTING.md, CODE_OF_CONDUCT.md, ROADMAP.md, and docs/DEVELOPMENT.md.
 
 ## License
 
-No license is currently granted. LICENSE.draft is not an effective license. All rights remain reserved until the owner confirms rights and publishes an approved license.
+MultiAI-authored source and project artwork are licensed under the MIT License. Third-party packages and assets retain their own licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -1,6 +1,6 @@
 # Third-party notices
 
-MultiAI includes or links third-party packages. Their upstream licenses continue to apply and are not replaced by the pending project license. Resolved versions and license expressions are recorded in the generated CycloneDX SBOM shipped with the beta package and in `package-lock.json` / `src-tauri/Cargo.lock`.
+MultiAI's original application source and branded artwork are licensed under the MIT License. Third-party components retain their upstream licenses; the project license does not replace them. Resolved versions and license expressions are recorded in the CycloneDX SBOM generated for the beta package and in `package-lock.json` / `src-tauri/Cargo.lock`.
 
 ## Frontend runtime packages
 
@@ -81,7 +81,10 @@ locked graph; the application does not distribute their source separately.
 
 ## Artwork and platform components
 
-The MultiAI application icons are project artwork; owner rights confirmation is
-pending. Unused scaffold artwork with unknown provenance was removed from the
-current source tree. Microsoft's WebView2 runtime is a system prerequisite and
-is not bundled by this release.
+The MultiAI application icon files and `public/favicon.svg` are project-branded
+artwork covered by the owner's MIT grant. `public/icons.svg` contained unused
+social platform marks with no recorded source or redistribution license; it is
+not referenced by the application and has been removed. Unused scaffold artwork
+with unknown provenance was also removed from the current source tree.
+Microsoft's WebView2 runtime is a system prerequisite and is not bundled by this
+release.
