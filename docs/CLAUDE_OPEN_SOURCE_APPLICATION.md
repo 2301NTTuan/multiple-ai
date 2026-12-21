@@ -20,7 +20,7 @@ Implemented: Tauri/React Windows desktop UI, local project management, bounded f
 
 ## E. Actual activity
 
-Public GitHub API snapshot on 2026-12-21: repository public; 0 stars; 0 forks; 0 open issues; 0 releases; 1 listed contributor (owner only; no external contributor claimed); no release downloads. No verified user or dependent-project counts are available.
+Public GitHub API snapshot on 2026-12-21: repository public; 0 stars; 0 forks; 0 open issues; 0 releases; 1 listed contributor (owner only; no external contributor claimed); 0 closed pull requests; 0 merged pull requests; 0 external merged pull requests; no release downloads. No verified user or dependent-project counts are available.
 
 ## F. Adoption and reach
 
@@ -42,7 +42,7 @@ MultiAI is early-stage, with no releases or verified adoption. No actual license
 
 ### Tell us about the project's reach and impact
 
-“MultiAI is an early-stage Windows desktop project for developers who work across local projects and multiple AI coding CLIs. It brings workspace switching, profile priority, separate agent sessions, and local project context into one interface. As of December 21, 2026, its public repository has 0 stars, 0 forks, 0 releases, and no release downloads or verified user/dependent-project counts. I am not claiming adoption I cannot substantiate. The project addresses the practical workflow gap of manually switching between workspaces and agent sessions and is being prepared for transparent community development.”
+“MultiAI is an early-stage Windows desktop project for developers who work across local projects and multiple AI coding CLIs. It brings workspace switching, profile priority, separate agent sessions, and local project context into one interface. As of December 21, 2026, its public repository has 0 stars, 0 forks, 0 releases, no release downloads, and 0 merged pull requests. There are no verified user or dependent-project counts. I am not claiming adoption I cannot substantiate. The project addresses the practical workflow gap of manually switching between workspaces and agent sessions and is being prepared for transparent community development.”
 
 ### How will you use the subscription for your project?
 
