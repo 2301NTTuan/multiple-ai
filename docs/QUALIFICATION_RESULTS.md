@@ -30,7 +30,7 @@ These automated tests do not establish authenticated CLI E2E behavior.
 | TC06 | PASS | The expected response text appeared in the app accessibility/text tree. |
 | TC07 | PASS | A text-only follow-up in the same chat returned the expected response. |
 | TC08 | PASS | Follow-up completed in the same app conversation with the native session retained. |
-| TC09 | AUTOMATED ONLY | Mock process cancellation test passes; live request cancellation was not run. |
+| TC09 | PASS | Clicked the desktop Stop agent control during the isolated Codex request; the request settled without returning the prompted response, the Stop control disappeared, and the app returned to idle. |
 | TC10 | NOT_TESTED | Switching to a second project in the desktop UI was not completed. |
 | TC11 | NOT_TESTED | Returning from a second project was not completed. |
 | TC12 | PASS | Both response markers remained in the demo chat after app restart. |

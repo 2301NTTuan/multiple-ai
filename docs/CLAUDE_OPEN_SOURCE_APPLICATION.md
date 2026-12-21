@@ -10,7 +10,7 @@ MultiAI is an early-stage Windows desktop workspace for developers who move amon
 
 Implemented features include the Tauri/React desktop interface, local project selection, bounded file browsing and read-only preview, Codex and Claude Code profiles, agent selection, priority/fallback, cancellation, per-project/profile chat persistence, separate native session identifiers, and optional MULTIAI.md project context.
 
-Automated verification: 7 Node tests and 12 Rust tests pass. These cover legacy profile handling, project/profile selection, session isolation, adapter arguments and output parsing, persistence, mock process communication, timeout, cancellation, and the cancellation-registration race. A text-only Codex request and follow-up were also exercised through the desktop app, and visible chat history survived restart. Claude authenticated E2E and live cancellation remain unverified.
+Automated verification: 7 Node tests and 12 Rust tests pass. These cover legacy profile handling, project/profile selection, session isolation, adapter arguments and output parsing, persistence, mock process communication, timeout, cancellation, and the cancellation-registration race. A text-only Codex request and follow-up, UI cancellation, and chat history after restart were exercised through the desktop app. Authenticated Claude E2E remains unverified.
 
 The final Windows x64 NSIS beta installer passed isolated install, launch, and uninstall. The MSI install returned 1603 in the available non-elevated environment and is excluded. Claude CLI authentication was not initiated. The beta has not yet been published.
 
