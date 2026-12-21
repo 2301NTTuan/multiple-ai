@@ -1,0 +1,14 @@
+﻿name: Bug report
+description: Report a reproducible problem
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Include steps to reproduce and expected behavior. Redact project paths, prompts, account data, and credentials.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: MultiAI version and Windows version
+    validations:
+      required: true

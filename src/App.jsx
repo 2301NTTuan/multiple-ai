@@ -77,6 +77,19 @@ export default function App() {
       if (typeof selected === 'string') setter(selected)
     } catch (error) { notify(`Không mở được hộp thoại chọn thư mục: ${error}`) }
   }
+  const newChat = async () => {
+    if (!project?.path) return
+    try {
+      if (isTauri()) {
+        await invoke('clear_project_sessions', { projectPath: project.path })
+      } else {
+        const response = await fetch('/api/session/reset', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectPath: project.path }) })
+        if (!response.ok) throw new Error('Không xoá được session Codex cũ')
+      }
+      const all = { ...chats, [activeProject]: [] }
+      setChats(all); save('messages', all); notify('Đã tạo cuộc trò chuyện mới')
+    } catch (error) { notify(`Không tạo được cuộc trò chuyện mới: ${error}`) }
+  }
   const selectProject = id => { setActiveProject(id); save('active-project', id) }
   const selectProvider = id => { setActiveProvider(id); save('active-provider', id); setMenu(false); notify(`Đang dùng ${providers.find(x => x.id === id)?.name}`) }
   const move = (i, d) => { const n = i + d; if (n < 0 || n >= providers.length) return; const next = [...providers]; [next[i], next[n]] = [next[n], next[i]]; setProviders(next); save('providers', next) }
@@ -93,9 +106,9 @@ export default function App() {
     try {
       let result
       if (isTauri()) {
-        result = await invoke('run_codex', { request: { projectPath: project.path, prompt, history: prior, providers, activeProviderId: activeProvider } })
+        result = await invoke('run_codex', { request: { projectPath: project.path, prompt, providers, activeProviderId: activeProvider } })
       } else {
-        const response = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectPath: project.path, prompt, history: prior, providers, activeProviderId: activeProvider }) })
+        const response = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ projectPath: project.path, prompt, providers, activeProviderId: activeProvider }) })
         const contentType = response.headers.get('content-type') || ''
         if (!contentType.includes('application/json')) {
           throw new Error(`Local API trả về nội dung không phải JSON (HTTP ${response.status}). Hãy mở MultiAI desktop để chạy Codex CLI trực tiếp.`)
@@ -119,7 +132,7 @@ export default function App() {
   return <main className="shell">
     <aside className="sidebar">
       <div className="brand"><span className="brand-icon"><Layers3 size={17}/></span><b>MultiAI</b><button className="icon quiet"><PanelLeftClose size={16}/></button></div>
-      <button className="new-chat" onClick={() => { const all = { ...chats, [activeProject]: [] }; setChats(all); save('messages', all); notify('Đã tạo cuộc trò chuyện mới') }}><SquarePen size={15}/> Cuộc trò chuyện mới <kbd>⌘ K</kbd></button>
+      <button className="new-chat" onClick={newChat}><SquarePen size={15}/> Cuộc trò chuyện mới <kbd>⌘ K</kbd></button>
       <label className="search"><Search size={14}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm project..."/><kbd>⌘ F</kbd></label>
       <div className="section-label">PROJECTS<button className="icon tiny" onClick={() => setModal('project')}><Plus size={15}/></button></div>
       <nav className="projects">{projects.filter(x => x.name.toLowerCase().includes(query.toLowerCase())).map(x => <button key={x.id} className={`project ${x.id === activeProject ? 'selected' : ''}`} onClick={() => selectProject(x.id)}><i style={{ '--dot': x.color }}/>{x.name}{x.id === activeProject && <span className="active-mark"/>}</button>)}</nav>
