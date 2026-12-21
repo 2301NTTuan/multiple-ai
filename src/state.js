@@ -6,6 +6,10 @@ export const normalizeProvider = item => {
 
 export const chatHistoryKey = (projectId, providerId) => `${projectId}:${providerId}`
 
+export const addProject = (projects, project) => [...projects, project]
+
+export const findProvider = (providers, providerId) => providers.find(provider => provider.id === providerId) || providers[0]
+
 export const readChatHistory = (chats, projectId, providerId, agent) => {
   const history = chats?.[chatHistoryKey(projectId, providerId)]
   if (Array.isArray(history)) return history

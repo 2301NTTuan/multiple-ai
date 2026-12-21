@@ -269,6 +269,17 @@ fn agent_session_key(project: &Path, provider: &Provider) -> String {
     }
 }
 
+fn ordered_providers<'a>(providers: &'a [Provider], active_id: &str) -> Vec<&'a Provider> {
+    let start = providers
+        .iter()
+        .position(|provider| provider.id == active_id)
+        .unwrap_or(0);
+    providers[start..]
+        .iter()
+        .chain(providers[..start].iter())
+        .collect()
+}
+
 fn load_sessions(file: &Path) -> Result<HashMap<String, String>, String> {
     match fs::read_to_string(file) {
         Ok(contents) => serde_json::from_str(&contents)
@@ -745,8 +756,7 @@ async fn run_codex(app: tauri::AppHandle, request: ChatRequest) -> Result<ChatRe
         );
         let storage = session_file(&app)?;
         let mut sessions = load_sessions(&storage)?;
-        let start = providers.iter().position(|provider| provider.id == request.active_provider_id).unwrap_or(0);
-        let ordered = providers[start..].iter().chain(providers[..start].iter());
+        let ordered = ordered_providers(&providers, &request.active_provider_id);
         let mut errors = Vec::new();
         for provider in ordered {
             let key = agent_session_key(&project, &provider);
@@ -865,6 +875,23 @@ mod tests {
     }
 
     #[test]
+    fn active_agent_starts_first_then_fallback_wraps_by_priority() {
+        let providers = [
+            provider("codex-primary", AgentKind::Codex),
+            provider("claude", AgentKind::Claude),
+            provider("codex-secondary", AgentKind::Codex),
+        ];
+        let ordered = ordered_providers(&providers, "claude");
+        assert_eq!(
+            ordered
+                .iter()
+                .map(|item| item.id.as_str())
+                .collect::<Vec<_>>(),
+            ["claude", "codex-secondary", "codex-primary"]
+        );
+    }
+
+    #[test]
     fn each_adapter_builds_native_arguments() {
         assert_eq!(
             provider_args(AgentKind::Codex, Path::new("/p"), "x", Some("c1")),
@@ -917,6 +944,18 @@ mod tests {
         let sessions = HashMap::from([("project\nprovider".to_owned(), "session".to_owned())]);
         save_sessions(&file, &sessions).unwrap();
         assert_eq!(load_sessions(&file).unwrap(), sessions);
+        fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn malformed_session_store_is_reported_without_overwriting_it() {
+        let file = std::env::temp_dir().join(format!(
+            "multiai-invalid-sessions-{}.json",
+            std::process::id()
+        ));
+        fs::write(&file, "not json").unwrap();
+        assert!(load_sessions(&file).is_err());
+        assert_eq!(fs::read_to_string(&file).unwrap(), "not json");
         fs::remove_file(file).unwrap();
     }
 

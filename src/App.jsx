@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { open as openDialog } from '@tauri-apps/plugin-dialog'
 import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, CircleHelp, FileCode2, Folder, FolderOpen, GitBranch, Layers3, MoreHorizontal, PanelLeftClose, Plus, Search, Send, Settings2, ShieldCheck, Sparkles, SquarePen, X } from 'lucide-react'
-import { normalizeProvider, readChatHistory, reorderProviders, writeChatHistory } from './state.js'
+import { addProject as appendProject, findProvider, normalizeProvider, readChatHistory, reorderProviders, writeChatHistory } from './state.js'
 import './App.css'
 
 const demoProjects = [
@@ -63,7 +63,7 @@ export default function App() {
   const [fileContent, setFileContent] = useState('')
   const [fileError, setFileError] = useState('')
   const project = projects.find(x => x.id === activeProject) || projects[0]
-  const provider = providers.find(x => x.id === activeProvider) || providers[0]
+  const provider = findProvider(providers, activeProvider)
   const providerStatus = agentStatuses[provider?.id]
   const messages = readChatHistory(chats, activeProject, activeProvider, provider?.agent)
   useEffect(() => {
@@ -105,7 +105,7 @@ export default function App() {
   const selectProject = id => { setActiveProject(id); save('active-project', id) }
   const selectProvider = id => { setActiveProvider(id); save('active-provider', id); setMenu(false); notify(`Đang dùng ${providers.find(x => x.id === id)?.name}`) }
   const move = (i, d) => { const next = reorderProviders(providers, i, d); if (next === providers) return; setProviders(next); save('providers', next) }
-  const addProject = e => { e.preventDefault(); const id = `project-${Date.now()}`; const next = [...projects, { id, name: projectName.trim(), path: projectPath.trim(), color: '#74a5db' }]; setProjects(next); save('projects', next); selectProject(id); setProjectName(''); setProjectPath(''); setModal(''); notify('Đã thêm project') }
+  const addProject = e => { e.preventDefault(); const id = `project-${Date.now()}`; const next = appendProject(projects, { id, name: projectName.trim(), path: projectPath.trim(), color: '#74a5db' }); setProjects(next); save('projects', next); selectProject(id); setProjectName(''); setProjectPath(''); setModal(''); notify('Đã thêm project') }
   const addProvider = e => { e.preventDefault(); const next = [...providers, { id: `provider-${Date.now()}`, name: providerName.trim(), vendor: providerAgent === 'claude' ? 'Claude Code' : 'Codex CLI', model: providerAgent === 'claude' ? 'Claude Code' : 'Codex', agent: providerAgent, config: providerConfig.trim(), command: providerCommand.trim() || providerAgent, state: 'idle', color: providerAgent === 'claude' ? '#d9a37c' : '#a7a1c2', enabled: true }]; setProviders(next); save('providers', next); setProviderName(''); setProviderConfig(''); setProviderCommand('codex'); setProviderAgent('codex'); setProviderConfig(''); setModal(''); notify('Đã thêm agent profile') }
   const send = async e => {
     e.preventDefault()

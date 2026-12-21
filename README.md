@@ -46,7 +46,7 @@ Project files are available to the selected CLI in the local project working dir
 - Claude Code was installed and its CLI/help capabilities were checked, but authenticated requests and resume remain pending owner login.
 - Codex live request, resume, cancellation, and restart recovery still need desktop regression verification.
 - The project checkpoint is a prompt-based workflow; automatic quality and completeness of its updates are not guaranteed.
-- Five Node state tests and nine Rust tests pass, including Windows mock CLI process, cancellation, and timeout tests; authenticated live E2E coverage remains incomplete.
+- Seven Node state tests and eleven Rust tests pass, including Windows mock CLI process, cancellation, and timeout tests; authenticated live E2E coverage remains incomplete.
 - No license has been added pending confirmation that the owner can license all authored and bundled material.
 
 ## Contributing

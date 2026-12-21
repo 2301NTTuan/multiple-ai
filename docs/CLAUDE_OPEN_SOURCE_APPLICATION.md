@@ -16,7 +16,7 @@ Developers using Codex CLI and Claude Code across local software projects, espec
 
 ## D. Verified features
 
-Implemented: Tauri/React Windows desktop UI, local project management, bounded file explorer/read-only preview, Codex and Claude Code profiles, profile ordering/fallback, CLI version detection, cancellation, project/profile chat persistence, and separate native session IDs with bounded `MULTIAI.md` context. Unit-tested: legacy profile parsing, adapter arguments/output parsing, session isolation and persistence. Live verified: Claude CLI installation/version/help without authentication. Live authenticated E2E for both agents is pending. Five Node state tests and nine Rust tests pass, including Windows mock process, cancellation, and timeout checks.
+Implemented: Tauri/React Windows desktop UI, local project management, bounded file explorer/read-only preview, Codex and Claude Code profiles, profile ordering/fallback, CLI version detection, cancellation, project/profile chat persistence, and separate native session IDs with bounded `MULTIAI.md` context. Unit-tested: legacy profile parsing, adapter arguments/output parsing, session isolation and persistence. Live verified: Claude CLI installation/version/help without authentication. Live authenticated E2E for both agents is pending. Seven Node state tests and eleven Rust tests pass, including project/profile selection and Windows mock process, cancellation, and timeout checks.
 
 ## E. Actual activity
 

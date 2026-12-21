@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { chatHistoryKey, normalizeProvider, readChatHistory, reorderProviders, writeChatHistory } from './state.js'
+import { addProject, chatHistoryKey, findProvider, normalizeProvider, readChatHistory, reorderProviders, writeChatHistory } from './state.js'
 
 test('legacy provider profiles migrate to Codex without losing fields', () => {
   const profile = normalizeProvider({ id: 'legacy', name: 'Existing profile', config: 'C:/profiles/old', enabled: true, custom: 7 })
@@ -32,4 +32,17 @@ test('provider priority reorder returns a copied array and ignores invalid moves
   assert.deepEqual(next.map(item => item.id), ['b', 'a'])
   assert.notEqual(next, providers)
   assert.equal(reorderProviders(providers, 0, -1), providers)
+})
+
+test('project creation preserves existing projects and adds the selected path', () => {
+  const existing = [{ id: 'old', path: 'C:/old' }]
+  const next = addProject(existing, { id: 'new', path: 'D:/new' })
+  assert.deepEqual(existing, [{ id: 'old', path: 'C:/old' }])
+  assert.deepEqual(next.map(project => project.path), ['C:/old', 'D:/new'])
+})
+
+test('agent selection returns the requested profile and has a safe fallback', () => {
+  const profiles = [normalizeProvider({ id: 'codex', agent: 'codex' }), normalizeProvider({ id: 'claude', agent: 'claude' })]
+  assert.equal(findProvider(profiles, 'claude').agent, 'claude')
+  assert.equal(findProvider(profiles, 'missing').id, 'codex')
 })
