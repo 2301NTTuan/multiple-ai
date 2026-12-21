@@ -21,7 +21,7 @@ Captured from the Windows desktop application in an isolated smoke-test profile.
 ## Verification status
 
 - **Automated tests:** 7 Node state tests and 12 Rust tests pass, including mock process communication, session isolation, cancellation race handling, and timeout handling.
-- **Live Codex in MultiAI:** text-only request and follow-up returned visible responses in the desktop app. A separate text-only request was stopped from the UI. The app restarted with the demo project and visible chat history preserved. Resume after restart and multi-project switching remain unverified.
+- **Live Codex in MultiAI:** text-only request and follow-up returned visible responses in the desktop app. A separate text-only request was stopped from the UI. After app restart, the demo history was visible and a follow-up returned the expected response without a session-reset warning. Multi-project switching remains unverified.
 - **Live Claude:** pending owner login. The app does not ask users to paste credentials and does not bypass provider access controls.
 - **NSIS installation:** isolated install, launch, and uninstall passed for the final build. MSI installation returned 1603 in the available non-elevated environment and is not included in this beta package. Clean-machine installation and upgrade are not verified.
 

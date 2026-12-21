@@ -36,7 +36,7 @@ These automated tests do not establish authenticated CLI E2E behavior.
 | TC12 | PASS | Both response markers remained in the demo chat after app restart. |
 | TC13 | PASS | The app was closed and relaunched in an isolated profile. |
 | TC14 | PASS | After restart, the demo project, Codex ready status, and both chat responses were present. |
-| TC15 | AUTOMATED ONLY | Resume arguments/session parsing are unit-tested; live Codex resume through the app was not exercised. |
+| TC15 | PASS | After app restart, prior demo history was visible and a text-only follow-up returned the expected marker through MultiAI. No session-reset warning was shown. |
 | TC16 | PASS | Claude Code executable found at version 2.1.352. |
 | TC17 | PENDING_OWNER_LOGIN | Claude auth status did not report a signed-in session. No sign-in was attempted. |
 | TC18 | NOT_TESTED | Creating a Claude profile through the desktop UI was not completed. |
