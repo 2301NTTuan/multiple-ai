@@ -33,7 +33,9 @@ Windows x64 is the only configured and qualified target. The desktop app require
 
 ## Install
 
-The candidate beta version is 0.2.0-1. The historical placeholder path in public Git history was reviewed and accepted by the owner. The beta package uses the qualified NSIS installer; the installer is unsigned.
+**[Download MultiAI 0.2.0-1 Beta for Windows x64](https://github.com/2301NTTuan/multiple-ai/releases/download/v0.2.0-1/MultiAI_0.2.0-1_x64-setup.exe)**
+
+See the [release page](https://github.com/2301NTTuan/multiple-ai/releases/tag/v0.2.0-1) for SHA256 checksums, license notices, and dependency SBOMs. The historical placeholder path in public Git history was reviewed and accepted by the owner. The NSIS installer is unsigned. MSI is not included because it did not pass installation qualification.
 
 ## Build from source
 

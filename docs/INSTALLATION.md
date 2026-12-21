@@ -1,12 +1,12 @@
 # Windows installation
 
-The candidate beta is version 0.2.0-1 for Windows x64. Publication remains blocked by the historical local development path in public Git history. The owner has confirmed MIT licensing for owner-owned source and project artwork. Do not download or install a local target build as a public release.
+MultiAI 0.2.0-1 Beta is published for Windows x64 at https://github.com/2301NTTuan/multiple-ai/releases/tag/v0.2.0-1. The owner confirmed MIT licensing for owner-authored source and project artwork and accepted the generic development placeholder in historical Git data.
 
 ## Candidate installers
 
-The local NSIS candidate was installed into an isolated directory under ignored build output, launched successfully, and uninstalled successfully. This did not use or modify the normal MultiAI user-data directory. Clean-machine installation, upgrade, and MSI installation have not been tested. The final MSI and NSIS files are unsigned; Windows may show the standard publisher warning.
+The published NSIS installer was installed into an isolated directory, launched successfully, and uninstalled successfully. This did not use or modify the normal MultiAI user-data directory. Clean-machine installation and upgrade have not been tested. MSI is excluded after an installation error (1603) in the available non-elevated environment. The NSIS installer is unsigned; Windows may show the standard publisher warning.
 
-Once an approved beta release is published, download the Windows x64 MSI or NSIS setup package from its GitHub Releases page and verify it with the adjacent SHA256SUMS.txt file.
+Download the Windows x64 NSIS setup package from the release page and verify it with the adjacent SHA256SUMS.txt file.
 
 ## Requirements
 
