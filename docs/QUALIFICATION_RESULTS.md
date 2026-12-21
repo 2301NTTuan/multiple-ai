@@ -81,7 +81,7 @@ Process launch to top-level window: cold 234 ms; warm 128 ms. These timings do n
 
 ## Installation and release package
 
-The MSI (3,252,224 bytes) and NSIS setup (2,189,503 bytes) were rebuilt from the current source tree. The NSIS installer completed an isolated install, app launch, and uninstall. The non-elevated MSI isolated install returned exit code 1603, so MSI install/launch/uninstall remain unverified. Clean-machine, upgrade, and Windows Sandbox checks were not run. Both packages are unsigned. `src-tauri/target/release/release-0.2.0-1/SHA256SUMS.txt` verifies the MSI, NSIS, LICENSE, notices, npm SBOM, and Rust SBOM. Gitleaks 8.30.1 scanned the exact release directory and reported 0 findings.
+The MSI (3,252,224 bytes) and NSIS setup (2,189,503 bytes) were rebuilt from the current source tree. The NSIS installer completed an isolated install, app launch, and uninstall. The non-elevated MSI isolated install returned exit code 1603, so MSI install/launch/uninstall remain unverified. Clean-machine, upgrade, and Windows Sandbox checks were not run. Both packages are unsigned. `src-tauri/target/release/release-0.2.0-1/SHA256SUMS.txt` verifies the MSI, NSIS, LICENSE, notices, npm SBOM, and Rust SBOM. Gitleaks 8.30.1 scanned the MSI and text files in the package directory without findings; it skipped the binary NSIS installer and installed app payload, so those binary files were not checked by Gitleaks.
 
 ## Security and release gates
 
