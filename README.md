@@ -20,11 +20,10 @@ Captured from the Windows desktop application in an isolated smoke-test profile.
 
 ## Verification status
 
-- **Automated tests:** 7 Node state tests and 11 Rust tests pass, including mock process communication, session isolation, cancellation, and timeout handling.
-- **Desktop launch:** the native window launched from an isolated profile. WebView DOM text was not available to the system UI Automation tree.
-- **Live Codex in MultiAI:** pending desktop interaction verification. A direct CLI check does not count as app E2E.
+- **Automated tests:** 7 Node state tests and 12 Rust tests pass, including mock process communication, session isolation, cancellation race handling, and timeout handling.
+- **Live Codex in MultiAI:** text-only request and follow-up returned visible responses in the desktop app. The app restarted with the demo project and visible chat history preserved. Live cancellation and resume after restart remain unverified.
 - **Live Claude:** pending owner login. The app does not ask users to paste credentials and does not bypass provider access controls.
-- **Installers:** MSI and NSIS builds are available locally; clean-machine installation and upgrade are not verified.
+- **NSIS installation:** isolated install, launch, and uninstall passed for the final build. MSI installation returned 1603 in the available non-elevated environment and is not included in this beta package. Clean-machine installation and upgrade are not verified.
 
 See the qualification results in docs/QUALIFICATION_RESULTS.md for test-by-test status and limits.
 
@@ -34,7 +33,7 @@ Windows x64 is the only configured and qualified target. The desktop app require
 
 ## Install
 
-The candidate beta version is 0.2.0-1. Public beta distribution remains blocked while a historical local development path in public Git history is reviewed. Do not install old local build artifacts from src-tauri/target.
+The candidate beta version is 0.2.0-1. The historical placeholder path in public Git history was reviewed and accepted by the owner. The beta package uses the qualified NSIS installer; the installer is unsigned.
 
 ## Build from source
 

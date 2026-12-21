@@ -46,6 +46,25 @@ struct ChatRequest {
 static ACTIVE_PROCESSES: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
 static CANCELLED_TASKS: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 
+fn register_active_process(task_id: &str, pid: u32) -> Result<bool, String> {
+    if task_id.is_empty() {
+        return Ok(true);
+    }
+    let cancelled = CANCELLED_TASKS
+        .get_or_init(|| Mutex::new(HashSet::new()))
+        .lock()
+        .map_err(|_| "Cancellation registry is unavailable")?;
+    if cancelled.contains(task_id) {
+        return Ok(false);
+    }
+    ACTIVE_PROCESSES
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .map_err(|_| "Process registry is unavailable")?
+        .insert(task_id.to_owned(), pid);
+    Ok(true)
+}
+
 #[derive(Debug, Clone, Deserialize)]
 struct Provider {
     id: String,
@@ -698,12 +717,10 @@ fn run_provider(
     let mut child = process
         .spawn()
         .map_err(|error| format!("Không chạy được Codex CLI: {error}"))?;
-    if !task_id.is_empty() {
-        ACTIVE_PROCESSES
-            .get_or_init(|| Mutex::new(HashMap::new()))
-            .lock()
-            .map_err(|_| "Process registry is unavailable")?
-            .insert(task_id.to_owned(), child.id());
+    if !register_active_process(task_id, child.id())? {
+        terminate_process(child.id())?;
+        let _ = child.wait();
+        return Err("Đã dừng yêu cầu agent theo thao tác của người dùng.".into());
     }
     if provider.agent == AgentKind::Codex {
         child
@@ -978,6 +995,32 @@ mod tests {
         }
         let _ = child.kill();
         panic!("mock process did not exit after cancellation");
+    }
+
+    #[test]
+    fn cancellation_before_process_registration_prevents_late_registration() {
+        let task_id = format!("cancel-before-register-{}", std::process::id());
+        CANCELLED_TASKS
+            .get_or_init(|| Mutex::new(HashSet::new()))
+            .lock()
+            .unwrap()
+            .insert(task_id.clone());
+
+        assert!(!register_active_process(&task_id, 42).unwrap());
+        assert!(
+            !ACTIVE_PROCESSES
+                .get_or_init(|| Mutex::new(HashMap::new()))
+                .lock()
+                .unwrap()
+                .contains_key(&task_id)
+        );
+
+        CANCELLED_TASKS
+            .get()
+            .unwrap()
+            .lock()
+            .unwrap()
+            .remove(&task_id);
     }
 
     #[cfg(windows)]
