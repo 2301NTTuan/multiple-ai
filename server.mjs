@@ -118,6 +118,9 @@ const server = createServer(async (req, res) => {
       return reply(res, 200, { ok: true })
     }
     if (typeof body.prompt !== 'string' || !body.prompt.trim()) return reply(res, 400, { error: 'Prompt is required' })
+    if (Array.isArray(body.providers) && body.providers.some(provider => provider.id === body.activeProviderId && provider.agent === 'claude')) {
+      return reply(res, 501, { error: 'Claude Code sessions are available in the native MultiAI desktop app only.' })
+    }
     const providers = Array.isArray(body.providers) ? body.providers.filter(provider => provider.enabled && typeof provider.config === 'string' && provider.config.trim()).slice(0, 12) : []
     if (!providers.length) return reply(res, 400, { error: 'No enabled Codex profile is configured' })
     const progress = (await ensureProgressFile(projectPath)).slice(-6000)

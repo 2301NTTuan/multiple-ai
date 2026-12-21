@@ -2,13 +2,35 @@ use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     env, fs,
     io::Write,
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    sync::{
+        Arc, Mutex, OnceLock,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
 };
 use tauri::Manager;
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+enum AgentKind {
+    #[default]
+    Codex,
+    Claude,
+}
+
+impl AgentKind {
+    fn command_name(self) -> &'static str {
+        match self {
+            Self::Codex => "codex",
+            Self::Claude => "claude",
+        }
+    }
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,7 +39,12 @@ struct ChatRequest {
     prompt: String,
     providers: Vec<Provider>,
     active_provider_id: String,
+    #[serde(default)]
+    task_id: String,
 }
+
+static ACTIVE_PROCESSES: OnceLock<Mutex<HashMap<String, u32>>> = OnceLock::new();
+static CANCELLED_TASKS: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 
 #[derive(Debug, Clone, Deserialize)]
 struct Provider {
@@ -25,6 +52,9 @@ struct Provider {
     name: String,
     #[serde(default)]
     command: Option<String>,
+    #[serde(default)]
+    agent: AgentKind,
+    #[serde(default)]
     config: String,
     enabled: bool,
 }
@@ -35,6 +65,7 @@ struct ChatResponse {
     answer: String,
     provider_id: String,
     provider_name: String,
+    agent: AgentKind,
     fallback: bool,
     tried: usize,
     session_resumed: bool,
@@ -177,6 +208,19 @@ fn resolve_command(command: &str) -> Option<PathBuf> {
             return Some(plain);
         }
     }
+    if command.eq_ignore_ascii_case("claude") {
+        if let Some(home) = env::var_os("USERPROFILE").or_else(|| env::var_os("HOME")) {
+            let home = PathBuf::from(home);
+            for candidate in [
+                home.join(".local/bin/claude.exe"),
+                home.join(".local/bin/claude"),
+            ] {
+                if candidate.is_file() {
+                    return Some(candidate);
+                }
+            }
+        }
+    }
     None
 }
 
@@ -214,11 +258,15 @@ fn session_file(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(directory.join("project-sessions.json"))
 }
 
-fn session_key(project: &Path, provider_id: &str) -> String {
+fn agent_session_key(project: &Path, provider: &Provider) -> String {
     let path = project.to_string_lossy().to_string();
     #[cfg(windows)]
     let path = path.to_lowercase();
-    format!("{path}\n{provider_id}")
+    match provider.agent {
+        // Keep the pre-multi-agent key byte-for-byte compatible with saved Codex sessions.
+        AgentKind::Codex => format!("{path}\n{}", provider.id),
+        AgentKind::Claude => format!("{path}\nclaude:{}", provider.id),
+    }
 }
 
 fn load_sessions(file: &Path) -> Result<HashMap<String, String>, String> {
@@ -235,10 +283,328 @@ fn save_sessions(file: &Path, sessions: &HashMap<String, String>) -> Result<(), 
     fs::write(file, contents).map_err(|error| format!("Không lưu được Codex session: {error}"))
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AgentStatus {
+    provider_id: String,
+    installed: bool,
+    version: Option<String>,
+    authenticated: Option<bool>,
+    error: Option<String>,
+}
+
+#[tauri::command]
+async fn detect_agents(providers: Vec<Provider>) -> Vec<AgentStatus> {
+    tauri::async_runtime::spawn_blocking(move || {
+        providers
+            .into_iter()
+            .map(|provider| {
+                let command_name = provider
+                    .command
+                    .as_deref()
+                    .filter(|value| !value.trim().is_empty())
+                    .unwrap_or(provider.agent.command_name());
+                match resolve_command(command_name) {
+                    None => AgentStatus {
+                        provider_id: provider.id,
+                        installed: false,
+                        version: None,
+                        authenticated: None,
+                        error: Some(format!(
+                            "{} chưa được cài đặt hoặc không có trong PATH",
+                            provider.agent.command_name()
+                        )),
+                    },
+                    Some(path) => {
+                        let version = cli_output(
+                            &path,
+                            &["--version".to_owned()],
+                            provider.agent,
+                            &provider.config,
+                        );
+                        let auth_args = if provider.agent == AgentKind::Codex {
+                            vec!["login".into(), "status".into()]
+                        } else {
+                            vec!["auth".into(), "status".into()]
+                        };
+                        let authenticated =
+                            cli_output(&path, &auth_args, provider.agent, &provider.config).map(
+                                |output| {
+                                    auth_status(
+                                        output.status.success(),
+                                        &String::from_utf8_lossy(&output.stdout),
+                                        &String::from_utf8_lossy(&output.stderr),
+                                    )
+                                },
+                            );
+                        match version {
+                            Some(output) if output.status.success() => AgentStatus {
+                                provider_id: provider.id,
+                                installed: true,
+                                version: Some(
+                                    String::from_utf8_lossy(&output.stdout).trim().to_owned(),
+                                ),
+                                authenticated,
+                                error: None,
+                            },
+                            Some(_) => AgentStatus {
+                                provider_id: provider.id,
+                                installed: true,
+                                version: None,
+                                authenticated,
+                                error: Some("Không đọc được phiên bản CLI.".into()),
+                            },
+                            None => AgentStatus {
+                                provider_id: provider.id,
+                                installed: true,
+                                version: None,
+                                authenticated,
+                                error: Some("Không chạy được CLI để kiểm tra.".into()),
+                            },
+                        }
+                    }
+                }
+            })
+            .collect::<Vec<_>>()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+fn auth_status(success: bool, stdout: &str, stderr: &str) -> bool {
+    if !success {
+        return false;
+    }
+    let text = format!("{stdout} {stderr}").to_lowercase();
+    !text.contains("not logged in")
+        && !text.contains("not authenticated")
+        && (text.contains("logged in") || text.contains("authenticated"))
+}
+
+fn cli_output(
+    executable: &Path,
+    args: &[String],
+    agent: AgentKind,
+    config: &str,
+) -> Option<std::process::Output> {
+    let mut process = if executable
+        .extension()
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
+    {
+        let quoted = args
+            .iter()
+            .map(|value| ps_quote(value))
+            .collect::<Vec<_>>()
+            .join(",");
+        let script = format!(
+            "$ErrorActionPreference='Stop'; $exe={}; $args=@({quoted}); & $exe @args; exit $LASTEXITCODE",
+            ps_quote(&executable.to_string_lossy())
+        );
+        let encoded = base64::engine::general_purpose::STANDARD.encode(
+            script
+                .encode_utf16()
+                .flat_map(u16::to_le_bytes)
+                .collect::<Vec<_>>(),
+        );
+        let mut command = Command::new("powershell.exe");
+        command.args([
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-EncodedCommand",
+            &encoded,
+        ]);
+        command
+    } else {
+        let mut command = Command::new(executable);
+        command.args(args);
+        command
+    };
+    if !config.trim().is_empty() {
+        let config = expand_path(config);
+        match agent {
+            AgentKind::Codex => {
+                process.env("CODEX_HOME", config);
+            }
+            AgentKind::Claude => {
+                process.env("CLAUDE_CONFIG_DIR", config);
+            }
+        }
+    }
+    process.output().ok()
+}
+
+#[tauri::command]
+async fn cancel_agent(task_id: String) -> Result<(), String> {
+    CANCELLED_TASKS
+        .get_or_init(|| Mutex::new(HashSet::new()))
+        .lock()
+        .map_err(|_| "Cancellation registry is unavailable")?
+        .insert(task_id.clone());
+    let pid = ACTIVE_PROCESSES
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .map_err(|_| "Process registry is unavailable")?
+        .get(&task_id)
+        .copied()
+        .ok_or_else(|| "Agent request is no longer running".to_owned())?;
+    terminate_process(pid)
+}
+
+fn terminate_process(pid: u32) -> Result<(), String> {
+    #[cfg(windows)]
+    let status = Command::new("taskkill")
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .status();
+    #[cfg(not(windows))]
+    let status = Command::new("kill")
+        .args(["-TERM", &pid.to_string()])
+        .status();
+    match status {
+        Ok(status) if status.success() => Ok(()),
+        Ok(_) => Err("Không dừng được tiến trình agent.".into()),
+        Err(error) => Err(format!("Không gửi được yêu cầu dừng agent: {error}")),
+    }
+}
+
+fn wait_for_process(
+    child: std::process::Child,
+    timeout: std::time::Duration,
+) -> Result<std::process::Output, String> {
+    let pid = child.id();
+    let timed_out = Arc::new(AtomicBool::new(false));
+    let timed_out_watch = Arc::clone(&timed_out);
+    let (done_tx, done_rx) = mpsc::channel();
+    let watchdog = std::thread::spawn(move || {
+        if done_rx.recv_timeout(timeout).is_err() {
+            timed_out_watch.store(true, Ordering::SeqCst);
+            let _ = terminate_process(pid);
+        }
+    });
+    let output = child
+        .wait_with_output()
+        .map_err(|error| format!("Không đọc được kết quả agent: {error}"));
+    let _ = done_tx.send(());
+    let _ = watchdog.join();
+    if timed_out.load(Ordering::SeqCst) {
+        return Err(format!(
+            "Agent không phản hồi sau {} giây và đã bị dừng.",
+            timeout.as_secs()
+        ));
+    }
+    output
+}
+
 #[derive(Debug)]
 struct ProviderRun {
     answer: String,
     session_id: String,
+}
+
+fn provider_args(
+    agent: AgentKind,
+    project: &Path,
+    prompt: &str,
+    session_id: Option<&str>,
+) -> Vec<String> {
+    match agent {
+        AgentKind::Codex => {
+            let mut args = if let Some(id) = session_id {
+                vec![
+                    "exec".to_owned(),
+                    "resume".to_owned(),
+                    id.to_owned(),
+                    "--json".to_owned(),
+                ]
+            } else {
+                vec![
+                    "exec".to_owned(),
+                    "--json".to_owned(),
+                    "--sandbox".to_owned(),
+                    "workspace-write".to_owned(),
+                    "--cd".to_owned(),
+                    project.to_string_lossy().into_owned(),
+                ]
+            };
+            args.push("-".to_owned());
+            args
+        }
+        AgentKind::Claude => {
+            let mut args = vec![
+                "--print".to_owned(),
+                "--output-format".to_owned(),
+                "json".to_owned(),
+            ];
+            if let Some(id) = session_id {
+                args.extend(["--resume".to_owned(), id.to_owned()]);
+            }
+            args.push(prompt.to_owned());
+            args
+        }
+    }
+}
+
+fn parse_agent_output(
+    agent: AgentKind,
+    stdout: &str,
+    stderr: &str,
+    previous_id: Option<&str>,
+) -> Result<ProviderRun, String> {
+    match agent {
+        AgentKind::Codex => {
+            let events = stdout
+                .lines()
+                .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+                .collect::<Vec<_>>();
+            let answer = events
+                .iter()
+                .filter(|event| {
+                    event["type"] == "item.completed" && event["item"]["type"] == "agent_message"
+                })
+                .filter_map(|event| event["item"]["text"].as_str().map(str::to_owned))
+                .last();
+            let session_id = events
+                .iter()
+                .find(|event| event["type"] == "thread.started")
+                .and_then(|event| event["thread_id"].as_str())
+                .map(str::to_owned)
+                .or_else(|| previous_id.map(str::to_owned));
+            let answer = answer.ok_or_else(|| stderr.trim().to_owned())?;
+            let session_id = session_id.ok_or_else(|| {
+                "Codex không trả về session ID; không thể tiếp tục phiên ở lượt sau.".to_owned()
+            })?;
+            Ok(ProviderRun { answer, session_id })
+        }
+        AgentKind::Claude => {
+            let response: Value = serde_json::from_str(stdout.trim()).map_err(|_| {
+                if stderr.trim().is_empty() {
+                    "Claude Code trả về output không phải JSON hợp lệ.".to_owned()
+                } else {
+                    stderr.trim().to_owned()
+                }
+            })?;
+            if response["is_error"].as_bool().unwrap_or(false) {
+                return Err(response["result"]
+                    .as_str()
+                    .unwrap_or("Claude Code báo request lỗi.")
+                    .to_owned());
+            }
+            let answer = response["result"]
+                .as_str()
+                .filter(|value| !value.is_empty())
+                .ok_or_else(|| "Claude Code không trả về nội dung phản hồi.".to_owned())?
+                .to_owned();
+            let session_id = response["session_id"]
+                .as_str()
+                .map(str::to_owned)
+                .or_else(|| previous_id.map(str::to_owned))
+                .ok_or_else(|| {
+                    "Claude Code không trả về session ID; không thể tiếp tục phiên ở lượt sau."
+                        .to_owned()
+                })?;
+            Ok(ProviderRun { answer, session_id })
+        }
+    }
 }
 
 fn run_provider(
@@ -246,40 +612,26 @@ fn run_provider(
     project: &Path,
     prompt: &str,
     session_id: Option<&str>,
+    task_id: &str,
 ) -> Result<ProviderRun, String> {
     let command_name = provider
         .command
         .as_deref()
         .filter(|value| !value.trim().is_empty())
-        .unwrap_or("codex");
+        .unwrap_or(provider.agent.command_name());
     let executable = resolve_command(command_name)
         .ok_or_else(|| format!("Không tìm thấy lệnh `{command_name}` trong PATH"))?;
-    let config = expand_path(&provider.config);
-    if !config.is_dir() {
+    let config = (!provider.config.trim().is_empty()).then(|| expand_path(&provider.config));
+    if provider.agent == AgentKind::Codex && config.as_ref().is_none_or(|value| !value.is_dir()) {
         return Err(format!(
             "Không tìm thấy thư mục config: {}",
-            config.display()
+            config.as_ref().map_or_else(
+                || "(chưa chọn)".to_owned(),
+                |value| value.display().to_string()
+            )
         ));
     }
-    let args = if let Some(id) = session_id {
-        vec![
-            "exec".to_owned(),
-            "resume".to_owned(),
-            id.to_owned(),
-            "--json".to_owned(),
-            "-".to_owned(),
-        ]
-    } else {
-        vec![
-            "exec".to_owned(),
-            "--json".to_owned(),
-            "--sandbox".to_owned(),
-            "workspace-write".to_owned(),
-            "--cd".to_owned(),
-            project.to_string_lossy().into_owned(),
-            "-".to_owned(),
-        ]
-    };
+    let args = provider_args(provider.agent, project, prompt, session_id);
     let mut process = if executable
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
@@ -313,50 +665,62 @@ fn run_provider(
         command.args(&args);
         command
     };
+    process.current_dir(project);
+    if let Some(config) = config {
+        match provider.agent {
+            AgentKind::Codex => {
+                process.env("CODEX_HOME", config);
+            }
+            AgentKind::Claude => {
+                process.env("CLAUDE_CONFIG_DIR", config);
+            }
+        }
+    }
     process
-        .current_dir(project)
-        .env("CODEX_HOME", config)
-        .stdin(Stdio::piped())
+        .stdin(if provider.agent == AgentKind::Codex {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = process
         .spawn()
         .map_err(|error| format!("Không chạy được Codex CLI: {error}"))?;
-    child
-        .stdin
-        .take()
-        .ok_or("Không mở được stdin của Codex")?
-        .write_all(prompt.as_bytes())
-        .map_err(|error| format!("Không gửi được prompt tới Codex: {error}"))?;
-    let output = child
-        .wait_with_output()
-        .map_err(|error| format!("Không đọc được kết quả Codex: {error}"))?;
+    if !task_id.is_empty() {
+        ACTIVE_PROCESSES
+            .get_or_init(|| Mutex::new(HashMap::new()))
+            .lock()
+            .map_err(|_| "Process registry is unavailable")?
+            .insert(task_id.to_owned(), child.id());
+    }
+    if provider.agent == AgentKind::Codex {
+        child
+            .stdin
+            .take()
+            .ok_or("Không mở được stdin của Codex")?
+            .write_all(prompt.as_bytes())
+            .map_err(|error| format!("Không gửi được prompt tới Codex: {error}"))?;
+    }
+    let output_result = wait_for_process(child, std::time::Duration::from_secs(300));
+    if !task_id.is_empty() {
+        if let Some(registry) = ACTIVE_PROCESSES.get() {
+            if let Ok(mut registry) = registry.lock() {
+                registry.remove(task_id);
+            }
+        }
+    }
+    let output = output_result?;
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let events = stdout
-        .lines()
-        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-        .collect::<Vec<_>>();
-    let answer = events
-        .iter()
-        .filter(|event| {
-            event["type"] == "item.completed" && event["item"]["type"] == "agent_message"
-        })
-        .filter_map(|event| event["item"]["text"].as_str().map(str::to_owned))
-        .last();
-    let new_session_id = events
-        .iter()
-        .find(|event| event["type"] == "thread.started")
-        .and_then(|event| event["thread_id"].as_str())
-        .map(str::to_owned)
-        .or_else(|| session_id.map(str::to_owned));
     if !output.status.success() {
         return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
     }
-    let answer = answer.ok_or_else(|| String::from_utf8_lossy(&output.stderr).trim().to_owned())?;
-    let session_id = new_session_id.ok_or_else(|| {
-        "Codex không trả về session ID; không thể tiếp tục phiên ở lượt sau.".to_owned()
-    })?;
-    Ok(ProviderRun { answer, session_id })
+    parse_agent_output(
+        provider.agent,
+        &stdout,
+        &String::from_utf8_lossy(&output.stderr),
+        session_id,
+    )
 }
 
 #[tauri::command]
@@ -385,9 +749,9 @@ async fn run_codex(app: tauri::AppHandle, request: ChatRequest) -> Result<ChatRe
         let ordered = providers[start..].iter().chain(providers[..start].iter());
         let mut errors = Vec::new();
         for provider in ordered {
-            let key = session_key(&project, &provider.id);
+            let key = agent_session_key(&project, &provider);
             let previous_session = sessions.get(&key).cloned();
-            match run_provider(provider, &project, &prompt, previous_session.as_deref()) {
+            match run_provider(provider, &project, &prompt, previous_session.as_deref(), &request.task_id) {
                 Ok(result) => {
                     let session_resumed = previous_session.as_deref() == Some(result.session_id.as_str());
                     sessions.insert(key, result.session_id);
@@ -399,6 +763,7 @@ async fn run_codex(app: tauri::AppHandle, request: ChatRequest) -> Result<ChatRe
                             answer: result.answer,
                             provider_id: provider.id.clone(),
                             provider_name: provider.name.clone(),
+                            agent: provider.agent,
                             fallback: provider.id != request.active_provider_id,
                             tried: errors.len() + 1,
                             session_resumed,
@@ -409,13 +774,22 @@ async fn run_codex(app: tauri::AppHandle, request: ChatRequest) -> Result<ChatRe
                         answer: result.answer,
                         provider_id: provider.id.clone(),
                         provider_name: provider.name.clone(),
+                        agent: provider.agent,
                         fallback: provider.id != request.active_provider_id,
                         tried: errors.len() + 1,
                         session_resumed,
                         session_warning,
                     });
                 }
-                Err(error) => errors.push(format!("{}: {error}", provider.name)),
+                Err(error) => {
+                    let cancelled = CANCELLED_TASKS.get().and_then(|set| set.lock().ok())
+                        .is_some_and(|set| set.contains(&request.task_id));
+                    if cancelled {
+                        if let Some(set) = CANCELLED_TASKS.get() { if let Ok(mut set) = set.lock() { set.remove(&request.task_id); } }
+                        return Err("Đã dừng yêu cầu agent theo thao tác của người dùng.".into());
+                    }
+                    errors.push(format!("{}: {error}", provider.name));
+                },
             }
         }
         Err(format!("Tất cả provider khả dụng đều thất bại.\n{}", errors.join("\n")))
@@ -448,10 +822,157 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             run_codex,
+            detect_agents,
+            cancel_agent,
             clear_project_sessions,
             list_project_files,
             read_project_file
         ])
         .run(tauri::generate_context!())
         .expect("error while building MultiAI");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn provider(id: &str, agent: AgentKind) -> Provider {
+        Provider {
+            id: id.into(),
+            name: id.into(),
+            command: None,
+            agent,
+            config: String::new(),
+            enabled: true,
+        }
+    }
+
+    #[test]
+    fn legacy_profile_defaults_to_codex() {
+        let profile: Provider =
+            serde_json::from_str(r#"{"id":"old","name":"Old","config":"~/.codex","enabled":true}"#)
+                .unwrap();
+        assert_eq!(profile.agent, AgentKind::Codex);
+    }
+
+    #[test]
+    fn session_keys_preserve_codex_and_isolate_claude() {
+        let project = Path::new("C:/work/project");
+        let codex = agent_session_key(project, &provider("main", AgentKind::Codex));
+        let claude = agent_session_key(project, &provider("main", AgentKind::Claude));
+        assert!(codex.ends_with("\nmain"));
+        assert!(claude.ends_with("\nclaude:main"));
+        assert_ne!(codex, claude);
+    }
+
+    #[test]
+    fn each_adapter_builds_native_arguments() {
+        assert_eq!(
+            provider_args(AgentKind::Codex, Path::new("/p"), "x", Some("c1")),
+            ["exec", "resume", "c1", "--json", "-"]
+        );
+        assert_eq!(
+            provider_args(AgentKind::Claude, Path::new("/p"), "x", Some("a1")),
+            ["--print", "--output-format", "json", "--resume", "a1", "x"]
+        );
+    }
+
+    #[test]
+    fn output_parsers_keep_native_session_ids() {
+        let codex_events = [
+            serde_json::json!({"type":"thread.started","thread_id":"c1"}),
+            serde_json::json!({"type":"item.completed","item":{"type":"agent_message","text":"done"}}),
+        ];
+        let codex = codex_events
+            .iter()
+            .map(serde_json::Value::to_string)
+            .collect::<Vec<_>>()
+            .join("\n");
+        let result = parse_agent_output(AgentKind::Codex, &codex, "", None).unwrap();
+        assert_eq!(
+            (result.answer.as_str(), result.session_id.as_str()),
+            ("done", "c1")
+        );
+        let claude =
+            serde_json::json!({"type":"result","result":"ok","session_id":"a1","is_error":false})
+                .to_string();
+        let result = parse_agent_output(AgentKind::Claude, &claude, "", None).unwrap();
+        assert_eq!(
+            (result.answer.as_str(), result.session_id.as_str()),
+            ("ok", "a1")
+        );
+        assert!(parse_agent_output(AgentKind::Claude, "{}", "not authenticated", None).is_err());
+    }
+
+    #[test]
+    fn authentication_status_does_not_return_or_store_cli_details() {
+        assert!(auth_status(true, "Logged in using ChatGPT", ""));
+        assert!(!auth_status(true, "Not logged in", ""));
+        assert!(!auth_status(false, "Logged in", ""));
+    }
+
+    #[test]
+    fn session_store_round_trips() {
+        let file =
+            std::env::temp_dir().join(format!("multiai-sessions-{}.json", std::process::id()));
+        let sessions = HashMap::from([("project\nprovider".to_owned(), "session".to_owned())]);
+        save_sessions(&file, &sessions).unwrap();
+        assert_eq!(load_sessions(&file).unwrap(), sessions);
+        fs::remove_file(file).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn cancellation_terminates_mock_process_tree() {
+        let mut child = Command::new("cmd.exe")
+            .args(["/C", "ping 127.0.0.1 -n 15 > nul"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        terminate_process(child.id()).unwrap();
+        for _ in 0..30 {
+            if child.try_wait().unwrap().is_some() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        let _ = child.kill();
+        panic!("mock process did not exit after cancellation");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn mock_cli_timeout_terminates_process_tree() {
+        let child = Command::new("cmd.exe")
+            .args(["/C", "ping 127.0.0.1 -n 15 > nul"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let result = wait_for_process(child, std::time::Duration::from_millis(100));
+        assert!(result.unwrap_err().contains("không phản hồi"));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn mock_cli_process_integration_returns_response_and_session() {
+        let root = std::env::temp_dir().join(format!("multiai-cli-test-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let script = root.join("mock-codex.cmd");
+        fs::write(&script, "@echo off\r\necho {\"type\":\"thread.started\",\"thread_id\":\"mock-thread\"}\r\necho {\"type\":\"item.completed\",\"item\":{\"type\":\"agent_message\",\"text\":\"mock answer\"}}\r\n").unwrap();
+        let provider = Provider {
+            id: "mock".into(),
+            name: "Mock Codex".into(),
+            command: Some(script.to_string_lossy().into_owned()),
+            agent: AgentKind::Codex,
+            config: root.to_string_lossy().into_owned(),
+            enabled: true,
+        };
+        let result = run_provider(&provider, &root, "test prompt", None, "").unwrap();
+        assert_eq!(result.answer, "mock answer");
+        assert_eq!(result.session_id, "mock-thread");
+        fs::remove_dir_all(root).unwrap();
+    }
 }

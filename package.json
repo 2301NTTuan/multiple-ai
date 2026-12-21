@@ -1,12 +1,13 @@
 {
   "name": "multiple-ai",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.2.0-1",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k \"node server.mjs\" \"vite --open\"",
     "build": "vite build",
     "lint": "oxlint",
+    "test": "node --test src/state.test.js && cargo test --manifest-path src-tauri/Cargo.toml",
     "preview": "vite preview",
     "dev:web": "vite --port 1420 --strictPort",
     "dev:server": "node server.mjs",

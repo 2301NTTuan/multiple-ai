@@ -1,5 +1,5 @@
-﻿# Development
+# Development
 
-Install Node.js/npm, Rust stable, and Windows build tools. Run `npm ci`, `npm run lint`, and `npm run build`. Start the desktop development app with `npm run dev:desktop`; package with `npm run desktop:build`. Rust dependency checks can be run using `cargo check --manifest-path src-tauri/Cargo.toml`.
+Install Node.js/npm, Rust stable, and Windows build tools. Run `npm ci`, `npm run lint`, `npm test`, `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`, `cargo check --manifest-path src-tauri/Cargo.toml`, and `npm run build`. Start the desktop development app with `npm run dev:desktop`; package with `npm run desktop:build`.
 
-No dedicated test suite or formatter/type-check script is currently configured. Do not infer test coverage from lint/build success.
+The Node suite covers profile migration, profile-scoped chat persistence, legacy chat recovery, and priority reordering. The Rust suite covers adapter arguments/output, profile migration, auth-state classification, session isolation/persistence, mock process launch, and Windows cancellation and timeout handling. It does not replace authenticated provider E2E checks.

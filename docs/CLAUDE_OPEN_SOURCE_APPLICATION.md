@@ -1,53 +1,53 @@
-﻿# Claude for Open Source application draft
+# Claude for Open Source application draft
 
-This draft reflects repository evidence available on 2026-12-21. It is not a claim of eligibility and has not been submitted. Actual adoption metrics are not available from the local clone and must be gathered from GitHub before submission.
+This draft reflects repository evidence and public GitHub API data checked on 2026-12-21. It is not a claim of eligibility and has not been submitted. Refresh all metrics and program criteria before submission.
 
 ## A. Project overview
 
-MultiAI is an early-stage Windows desktop workspace for managing local projects and multiple Codex CLI profiles. It is an independent project, not an official OpenAI or Anthropic product.
+MultiAI is an early-stage Windows desktop workspace for local projects and multiple AI coding CLIs. The source includes Codex CLI and Claude Code adapters. It is an independent project, not an official OpenAI or Anthropic product.
 
 ## B. Problem
 
-Developers who use separate CLI profiles currently switch among project folders and provider configurations manually. MultiAI aims to put project selection, profile priority, fallback, and session continuity into one local desktop workspace.
+Developers who use multiple coding agents and projects currently switch among workspaces and agent sessions manually. MultiAI puts local project selection, profile priority, fallback, profile-scoped chat history, and agent-native session continuity into one desktop workspace.
 
 ## C. Target community
 
-Developers using multiple Codex CLI profiles across local software projects, especially those who need to switch projects or provider accounts while preserving project context.
+Developers using Codex CLI and Claude Code across local software projects, especially those who need to switch agent profiles while keeping native sessions separate.
 
 ## D. Verified features
 
-Repository code includes a Tauri/React Windows desktop UI, local project management, a bounded file explorer and read-only preview, configurable Codex CLI profile folders, profile ordering and fallback, local chat persistence, and recently implemented per-project/profile session ID handling with `MULTIAI.md` checkpoints. The last two behaviors still need live end-to-end verification. Claude Code is not integrated.
+Implemented: Tauri/React Windows desktop UI, local project management, bounded file explorer/read-only preview, Codex and Claude Code profiles, profile ordering/fallback, CLI version detection, cancellation, project/profile chat persistence, and separate native session IDs with bounded `MULTIAI.md` context. Unit-tested: legacy profile parsing, adapter arguments/output parsing, session isolation and persistence. Live verified: Claude CLI installation/version/help without authentication. Live authenticated E2E for both agents is pending. Five Node state tests and nine Rust tests pass, including Windows mock process, cancellation, and timeout checks.
 
 ## E. Actual activity
 
-The inspected clone has nine commits on `main` and no local tags or other branches. This is not a complete GitHub activity or reach metric. Replace this section with actual GitHub stars, forks, issues, contributors, release downloads, and dates at submission time. No download, user, or dependent-project figures are currently claimed.
+Public GitHub API snapshot on 2026-12-21: repository public; 0 stars; 0 forks; 0 open issues; 0 releases; 1 listed contributor (owner only; no external contributor claimed); no release downloads. No verified user or dependent-project counts are available.
 
 ## F. Adoption and reach
 
-No verified adoption metrics were available during preparation. The project is at an early stage; its potential value is consolidating local project and provider workflows for developers who use multiple coding-agent profiles.
+No verified adoption metrics are available. The project is at an early stage; it aims to consolidate local project and agent workflows for developers who use multiple coding-agent profiles. This is a potential community benefit, not a measured impact claim.
 
 ## G. Roadmap
 
-Validate session behavior, add automated coverage, improve clean-machine installation, and evaluate other coding-agent integrations only when they can be tested reliably.
+Validate authenticated session behavior for both adapters, expand recovery tests, verify clean-machine installation, finish asset/license review, and gather contributor feedback.
 
 ## H. How Claude would support development
 
-A Claude subscription would be used by maintainers for code review, debugging, documentation, test design, and implementation work on this open-source project, subject to the program's terms and eligibility. It would not be represented as a runtime dependency or as evidence of Anthropic endorsement.
+A Claude subscription would support code review, debugging, test design, documentation, and implementation of the open-source roadmap, including Claude Code integration verification. It would not be represented as runtime dependency or Anthropic endorsement.
 
 ## I. Eligibility gaps
 
-Program criteria and application requirements must be checked against the current official program page. MultiAI is early-stage and has no verified downloads, adoption figures, or release history in this audit. The owner must confirm ownership/licensing, organization status, actual metrics, and eligibility before applying.
+MultiAI is early-stage, with no releases or verified adoption. No actual license has been granted; owner confirmation of source and asset rights is pending. Confirm current official eligibility and exception criteria before applying.
 
 ## Draft answers
 
 ### Tell us about the project's reach and impact
 
-“MultiAI is an early-stage open-source desktop project for developers who work across multiple local projects and Codex CLI profiles. It brings project switching, profile priority, fallback, and session continuity into a local workspace. The repository is still being prepared for an initial public release, so I do not yet have verified download, adoption, or dependent-project numbers to report. I will provide current GitHub activity and release metrics when available.”
+“MultiAI is an early-stage Windows desktop project for developers who work across local projects and multiple AI coding CLIs. It brings workspace switching, profile priority, separate agent sessions, and local project context into one interface. As of December 21, 2026, its public repository has 0 stars, 0 forks, 0 releases, and no release downloads or verified user/dependent-project counts. I am not claiming adoption I cannot substantiate. The project addresses the practical workflow gap of manually switching between workspaces and agent sessions and is being prepared for transparent community development.”
 
 ### How will you use the subscription for your project?
 
-“I would use Claude to help maintainers review changes, investigate bugs, design and improve tests, and write clear documentation for MultiAI. The goal is to make the project more reliable and approachable for developers using multiple coding-agent profiles. Claude would support development; it is not currently integrated as a runtime agent.”
+“I would use the subscription for code review, debugging, test design, documentation, and implementation. A near-term priority is validating Claude Code session behavior alongside Codex CLI. I will distinguish automated tests from live E2E checks and preserve agent-native session isolation. Claude would support development; MultiAI is not an official Anthropic product.”
 
 ### Other info
 
-“MultiAI is an independent, early-stage community project and is not an official product of Anthropic, OpenAI, or another provider. Features and platform support are documented according to what has been implemented and verified. The initial target is Windows x64, and additional agent integrations are roadmap work.”
+“MultiAI is an independent early-stage community project. Both CLI adapters are implemented, but authenticated live E2E is pending. There are no published release downloads or verified adoption metrics. Windows clean-machine installation is still under verification. The repository contains only a draft MIT license until I confirm ownership of source and bundled assets. I will apply only if the current program criteria or an applicable exception are met.”
