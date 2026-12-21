@@ -1,53 +1,41 @@
 # Claude for Open Source application draft
 
-This draft reflects repository evidence and public GitHub API data checked on 2026-12-21. It is not a claim of eligibility and has not been submitted. Refresh all metrics and program criteria before submission.
+Snapshot date: 2026-12-21. This is a draft, not an application submission. Refresh GitHub activity and verify the official eligibility page before applying.
 
-## A. Project overview
+## Project overview
 
-MultiAI is an early-stage Windows desktop workspace for local projects and multiple AI coding CLIs. The source includes Codex CLI and Claude Code adapters. It is an independent project, not an official OpenAI or Anthropic product.
+MultiAI is an early-stage Windows desktop workspace for developers who move among local projects and AI coding command-line tools. It brings project switching, profile selection, profile priority, and agent-specific session history into one local desktop application. It currently implements adapters for OpenAI Codex CLI and Anthropic Claude Code, using each CLI's official local authentication and native session handling. MultiAI is an independent community project and is not an official product of OpenAI or Anthropic.
 
-## B. Problem
+## Verified features and reach
 
-Developers who use multiple coding agents and projects currently switch among workspaces and agent sessions manually. MultiAI puts local project selection, profile priority, fallback, profile-scoped chat history, and agent-native session continuity into one desktop workspace.
+Implemented features include the Tauri/React desktop interface, local project selection, bounded file browsing and read-only preview, Codex and Claude Code profiles, agent selection, priority/fallback, cancellation, per-project/profile chat persistence, separate native session identifiers, and optional MULTIAI.md project context.
 
-## C. Target community
+Automated verification: 7 Node tests and 11 Rust tests pass. These cover legacy profile handling, project/profile selection, session isolation, adapter arguments and output parsing, persistence, mock process communication, timeout, and cancellation. They are not authenticated CLI E2E tests.
 
-Developers using Codex CLI and Claude Code across local software projects, especially those who need to switch agent profiles while keeping native sessions separate.
+Desktop launch was observed in an isolated Windows profile. Codex desktop request/continuation and authenticated Claude Code E2E remain pending. Claude CLI authentication was not initiated. MSI and NSIS candidate builds are local and have not been published.
 
-## D. Verified features
+Public GitHub API snapshot: 0 stars, 0 forks, 0 open issues, 0 releases, 0 release downloads, 0 pull requests, and 1 listed contributor (the owner; no external contribution claimed). No verified user or dependent-project count is available.
 
-Implemented: Tauri/React Windows desktop UI, local project management, bounded file explorer/read-only preview, Codex and Claude Code profiles, profile ordering/fallback, CLI version detection, cancellation, project/profile chat persistence, and separate native session IDs with bounded `MULTIAI.md` context. Unit-tested: legacy profile parsing, adapter arguments/output parsing, session isolation and persistence. Live verified: Claude CLI installation/version/help without authentication. Live authenticated E2E for both agents is pending. Seven Node state tests and eleven Rust tests pass, including project/profile selection and Windows mock process, cancellation, and timeout checks.
+## Roadmap
 
-## E. Actual activity
+Resolve the public-history privacy issue and confirm source/artwork licensing; qualify the desktop flows with real authenticated CLIs; verify isolated and clean-machine installation; improve failure recovery and automated coverage; then invite community feedback and contributions. Cross-platform support is an investigation, not a current feature.
 
-Public GitHub API snapshot on 2026-12-21: repository public; 0 stars; 0 forks; 0 open issues; 0 releases; 1 listed contributor (owner only; no external contributor claimed); 0 closed pull requests; 0 merged pull requests; 0 external merged pull requests; no release downloads. No verified user or dependent-project counts are available.
+## Draft application answers
 
-## F. Adoption and reach
+### A. Tell us about the project's reach and impact
 
-No verified adoption metrics are available. The project is at an early stage; it aims to consolidate local project and agent workflows for developers who use multiple coding-agent profiles. This is a potential community benefit, not a measured impact claim.
+MultiAI is an early-stage desktop project for developers who work across several local projects and AI coding command-line tools. It addresses a practical workflow problem: switching between projects and agent sessions while keeping each agent's native session separate. The Windows desktop app currently implements Codex CLI and Claude Code adapters, project/profile-scoped history, profile priority, and local workspace management. As of December 21, 2026, the public repository has 0 stars, 0 forks, 0 releases, no release downloads, no pull requests, and one listed contributor, the owner. I do not have verified user or dependent-project metrics, so I am not claiming adoption or ecosystem dependency. The project is being prepared for transparent community development, and I would welcome an exception review based on its practical workflow gap and open-source roadmap.
 
-## G. Roadmap
+### B. How will you use the subscription for your project?
 
-Validate authenticated session behavior for both adapters, expand recovery tests, verify clean-machine installation, finish asset/license review, and gather contributor feedback.
+I would use Claude to maintain and review the open-source codebase, improve the Claude Code adapter, investigate compatibility issues reported by users, design and expand regression coverage, improve documentation, and review community contributions. I would keep automated test results distinct from authenticated live E2E results and preserve separate native sessions for each agent. Cross-platform support is a future investigation, not a delivered capability. MultiAI does not require a Claude subscription at runtime and is not an Anthropic product.
 
-## H. How Claude would support development
+### C. Other info
 
-A Claude subscription would support code review, debugging, test design, documentation, and implementation of the open-source roadmap, including Claude Code integration verification. It would not be represented as runtime dependency or Anthropic endorsement.
+MultiAI is a local-first Windows beta candidate that supports Codex CLI and Claude Code through their official command-line authentication flows. The current automated suite has 7 Node tests and 11 Rust tests. Authenticated desktop E2E, clean-machine installation, and public beta distribution remain pending. The GitHub repository is public, but no release or adoption metrics are available. I am seeking an exception review because the project is early-stage and does not currently meet the program's published dependency, contribution, or project-impact thresholds. I will submit only after resolving the repository privacy blocker and confirming the project and branded icon licensing rights.
 
-## I. Eligibility gaps
+## Eligibility review
 
-MultiAI is early-stage, with no releases or verified adoption. No actual license has been granted; owner confirmation of source and asset rights is pending. Confirm current official eligibility and exception criteria before applying.
+The official program page currently describes maintainers with 500 dependent repositories, 100 dependent packages, or 200,000 combined monthly downloads; recognized core contributors; contributors with 100 merged PRs to repositories they do not own in the prior year; community builders with 20 unique external contributors; and repositories with an OpenSSF criticality score of at least 0.4. It invites applicants who do not fit to apply if the ecosystem quietly depends on their project. MultiAI has no evidence for those thresholds and should be presented as an exception request, not as meeting the standard criteria. Recheck the official page on the day of submission.
 
-## Draft answers
-
-### Tell us about the project's reach and impact
-
-“MultiAI is an early-stage Windows desktop project for developers who work across local projects and multiple AI coding CLIs. It brings workspace switching, profile priority, separate agent sessions, and local project context into one interface. As of December 21, 2026, its public repository has 0 stars, 0 forks, 0 releases, no release downloads, and 0 merged pull requests. There are no verified user or dependent-project counts. I am not claiming adoption I cannot substantiate. The project addresses the practical workflow gap of manually switching between workspaces and agent sessions and is being prepared for transparent community development.”
-
-### How will you use the subscription for your project?
-
-“I would use the subscription for code review, debugging, test design, documentation, and implementation. A near-term priority is validating Claude Code session behavior alongside Codex CLI. I will distinguish automated tests from live E2E checks and preserve agent-native session isolation. Claude would support development; MultiAI is not an official Anthropic product.”
-
-### Other info
-
-“MultiAI is an independent early-stage community project. Both CLI adapters are implemented, but authenticated live E2E is pending. There are no published release downloads or verified adoption metrics. Windows clean-machine installation is still under verification. The repository contains only a draft MIT license until I confirm ownership of source and bundled assets. I will apply only if the current program criteria or an applicable exception are met.”
+Official program page: https://claude.com/contact-sales/claude-for-oss

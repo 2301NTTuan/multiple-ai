@@ -1,5 +1,7 @@
-﻿# Initial public release checklist
+# Beta release qualification
 
-Status: **prepared locally, not published**. Source version is `0.2.0-1` (SemVer prerelease; Beta 1). Windows x64 MSI and NSIS installers were rebuilt from the current working tree. Local artifact directory: `src-tauri/target/release/release-0.2.0-1/`; checksums are in `SHA256SUMS.txt`. Gitleaks found no secrets in the bundle.
+Target version: `0.2.0-1` (Windows x64 beta). **Release status: BLOCKED.** The public history contains a local path with a Windows user-profile segment at `6d6389e:src/App.jsx:75`, and owner confirmation of MIT rights is pending. No history rewrite or push is authorized under the current constraints.
 
-This is not a cleared public release: clean-machine installation and upgrade are not tested, authenticated agent E2E is incomplete, owner licensing confirmation is pending, and an owner-specific UI demo name/path remains in existing public Git history. Build artifacts are ignored and are not committed. Rebuild from the final reviewed commit before publishing; this working-tree build must not be claimed as built from a committed source revision.
+The local MSI and NSIS packages currently present under `src-tauri/target/release/bundle/` were built from the pre-qualification source. Rebuild after the final documentation commit and scan the exact artifacts before considering publication. Build outputs and test data are ignored and must not be committed. Clean-machine installation, upgrade, and authenticated desktop E2E are not verified.
+
+If the blockers are resolved, publish only as a GitHub pre-release. Include the Windows x64 MSI and NSIS installer, `SHA256SUMS.txt`, `THIRD_PARTY_NOTICES.md`, and a CycloneDX SBOM generated from the exact npm and Cargo dependency locks. State that installers are unsigned if signing is absent. Do not label this beta production-ready.

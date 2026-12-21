@@ -1,62 +1,66 @@
 # MultiAI
 
-MultiAI is an early-stage Windows desktop workspace for local projects and multiple AI coding CLI profiles. It currently has native adapters for OpenAI Codex CLI and Anthropic Claude Code, with separate native session IDs and per-profile conversation history. MultiAI is an independent community project and is not affiliated with OpenAI, Anthropic, or other AI vendors.
+MultiAI is a local-first Windows desktop workspace for developers who switch between multiple projects and AI coding CLIs. It keeps project selection, agent profiles, and agent-specific conversation history in one app while letting Codex CLI and Claude Code manage their own authentication and native sessions. MultiAI is an independent community project and is not an official product of OpenAI, Anthropic, or another provider.
 
-## Verified capabilities
+## Desktop preview
 
-- Windows desktop application built with Tauri 2, React, and Rust.
-- Local project list, project switching, file explorer, and read-only text preview.
-- Codex CLI profiles selected by `CODEX_HOME`; configurable profile folders and CLI command.
-- Claude Code profiles use Claude Code's official local authentication and are supported in the native desktop app. The optional browser development server remains Codex-only.
-- Profile priority, immediate switching, and fallback after a CLI failure.
-- Native session IDs persist per project, agent, and profile. Existing Codex session keys remain compatible; Claude sessions use a separate namespace.
-- The local `MULTIAI.md` checkpoint is included as bounded context for the selected agent.
-- Desktop process launch, output parsing, cancellation, CLI version detection, and error reporting are implemented.
-- Chat and settings are stored in the app's local WebView storage.
+![MultiAI desktop workspace](docs/screenshots/main-workspace.png)
 
-Claude CLI installation and unauthenticated capabilities were checked, but live Claude request/resume remains pending owner login. Concurrent jobs are not supported or advertised.
+Captured from the Windows desktop application in an isolated smoke-test profile. The window launch was verified with Windows UI Automation; the WebView content was not visually inspected by the maintainer during this qualification.
+
+## Current capabilities
+
+- Windows x64 desktop application built with Tauri 2, React, and Rust.
+- Local project list, workspace switching, bounded file explorer, and read-only text preview.
+- Profiles for OpenAI Codex CLI and Anthropic Claude Code. Codex profiles can select CODEX_HOME; Claude Code uses its official local authentication and is supported in the desktop application.
+- Agent selection, profile ordering, fallback after a CLI failure, and clear missing or unauthenticated CLI status.
+- Project/profile-scoped chat history and separate native session IDs. Existing Codex profile and session formats remain readable.
+- Optional MULTIAI.md checkpoint context in the selected project. Checkpoints are local project files and are sent only to the selected CLI when the user starts a request.
+- Process cancellation, CLI version detection, native output parsing, and recovery-oriented errors.
+
+## Verification status
+
+- **Automated tests:** 7 Node state tests and 11 Rust tests pass, including mock process communication, session isolation, cancellation, and timeout handling.
+- **Desktop launch:** the native window launched from an isolated profile. WebView DOM text was not available to the system UI Automation tree.
+- **Live Codex in MultiAI:** pending desktop interaction verification. A direct CLI check does not count as app E2E.
+- **Live Claude:** pending owner login. The app does not ask users to paste credentials and does not bypass provider access controls.
+- **Installers:** MSI and NSIS builds are available locally; clean-machine installation and upgrade are not verified.
+
+See the qualification results in docs/QUALIFICATION_RESULTS.md for test-by-test status and limits.
 
 ## Platform and requirements
 
-The supported and build-configured target is Windows x64. The desktop app uses the Microsoft WebView2 runtime. Users need Node.js/npm, Rust, and the Windows build tools to build from source. Runtime use requires the relevant CLI installed and authenticated through its official flow. No owner account or credentials are included.
+Windows x64 is the only configured and qualified target. The desktop app requires the Microsoft WebView2 runtime. Runtime requests require the selected CLI to be installed and authenticated using its provider's official flow. macOS and Linux are not verified.
 
 ## Install
 
-No public release has been published yet. Build the installer from source using the instructions below. Do not install old locally generated artifacts from `src-tauri/target`.
+No public beta package is currently cleared for download. The candidate version is 0.2.0-1; release preparation is blocked by a historical local user-profile path in public Git history and pending owner confirmation of license rights. Do not install old local build artifacts from src-tauri/target.
 
 ## Build from source
 
-1. Install a supported Node.js LTS release, Rust stable, and Windows C++ build tools.
-2. Install WebView2 if the machine does not already have its runtime.
-3. Clone this repository and run `npm ci`.
-4. Run `npm run lint` and `npm run build`.
-5. Run `npm run desktop:build` to create Windows installers under `src-tauri/target/release/bundle`.
-
-## Basic use
-
-Open the desktop app, add a project using its folder picker, add a Codex or Claude Code profile, then select it and send a prompt. Codex profile folders may contain authentication data and must remain private; Claude authentication remains managed by Claude Code. `MULTIAI.md` is created in the selected project on its first request and can be committed with that project. App session IDs are stored in the platform app-data directory.
+1. Install Node.js, npm, Rust stable, and the Windows C++ build tools.
+2. Install WebView2 if the runtime is not already present.
+3. Clone the repository and run npm ci.
+4. Run npm run lint, npm test, and npm run build.
+5. Run npm run desktop:build -- --bundles msi,nsis to create Windows installers.
 
 ## Privacy and security
 
-Project files are available to the selected CLI in the local project working directory. Requests go to the provider authenticated by that CLI. MultiAI stores chat/history in local WebView storage and native session IDs in app data. The local checkpoint is shared with the selected agent as prompt context. See [Privacy](docs/PRIVACY.md) and [Security](SECURITY.md).
+MultiAI stores project/profile settings and visible chat history in local WebView storage, and native session IDs in the operating system app-data directory. The chosen CLI receives the prompt and can access the selected project according to that CLI's permissions and sandbox settings. CLI authentication remains with the official provider CLI. Provider configuration folders may contain secrets and must not be committed or shared. See docs/PRIVACY.md, SECURITY.md, and docs/SECURITY_AUDIT.md.
 
 ## Known limitations
 
-- Windows x64 is the only target configured and inspected; macOS/Linux support is not verified.
-- Claude Code was installed and its CLI/help capabilities were checked, but authenticated requests and resume remain pending owner login.
-- Codex live request, resume, cancellation, and restart recovery still need desktop regression verification.
-- The project checkpoint is a prompt-based workflow; automatic quality and completeness of its updates are not guaranteed.
-- Seven Node state tests and eleven Rust tests pass, including Windows mock CLI process, cancellation, and timeout tests; authenticated live E2E coverage remains incomplete.
-- No license has been added pending confirmation that the owner can license all authored and bundled material.
+- One active request at a time; concurrent sessions are not supported.
+- One continuing native session per profile. Session resume is implemented but authenticated app-level resume has not been qualified in this release pass.
+- Claude Code requires the desktop application; browser development mode supports Codex only. Authenticated Claude requests remain pending owner login.
+- The project checkpoint is prompt-based; automatic quality and completeness of updates are not guaranteed.
+- The initial beta is unsigned and clean-machine installation/upgrade remain unverified.
+- The source has no granted license yet. Review docs/LICENSING_REVIEW.md.
 
-## Contributing
+## Contributing and roadmap
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Read the [Code of Conduct](CODE_OF_CONDUCT.md) and [Security policy](SECURITY.md) before participating.
-
-## Roadmap
-
-See [ROADMAP.md](ROADMAP.md). Items there are proposals, not delivered features.
+See CONTRIBUTING.md, CODE_OF_CONDUCT.md, ROADMAP.md, and docs/DEVELOPMENT.md.
 
 ## License
 
-No license is currently declared. All rights remain reserved unless the owner adds a license after confirming rights and compatibility.
+No license is currently granted. LICENSE.draft is not an effective license. All rights remain reserved until the owner confirms rights and publishes an approved license.

@@ -1,15 +1,18 @@
-# Licensing review
+# License compatibility review
 
-Status: **PENDING_OWNER_CONFIRMATION**. No license is granted by this report or `LICENSE.draft`.
+Status: **PENDING_OWNER_CONFIRMATION**. `LICENSE.draft` is not a license grant. Do not describe this repository as MIT-licensed until the owner confirms rights and supplies the copyright line.
 
-## Components reviewed
+## Reviewed components
 
-- **Owner-authored application source:** React/JavaScript and Rust files are maintained in this repository. The owner must confirm they hold the rights to license all contributions under MIT and have permission from any other contributors.
-- **Third-party dependencies:** JavaScript packages are pinned by `package-lock.json`; Rust packages are pinned by `src-tauri/Cargo.lock`. Their upstream licenses remain in force. The current `THIRD_PARTY_NOTICES.md` is an inventory warning, not a complete generated notice/SBOM. A release must generate and review notices from the exact dependency graph.
-- **Icons and assets:** Lucide React is a third-party icon package. Tauri icon files, `src/assets/hero.png`, and the Vite/React sample SVGs are present. Ownership/source and redistribution rights for the raster artwork and bundled icons are not established by repository evidence. The sample assets should be removed if unused or documented with their source/license before distribution.
-- **Copied/bundled executables:** No agent CLI executable is intentionally bundled. Release bundles still require inspection.
-- **Unknown ownership:** The app icon/raster assets and any unrecorded contributions must be confirmed.
+- **Application source:** the React/JavaScript and Rust application files appear to be project-authored. The owner must confirm authority to license all source contributions under MIT and that no unrecorded contributor rights are present.
+- **JavaScript dependencies:** versions and metadata are locked in `package-lock.json`. Direct runtime packages include Tauri APIs, React, and Lucide React. Their package metadata declares permissive MIT, Apache-2.0, or ISC terms. Development tools also remain under their own upstream licenses.
+- **Rust dependencies:** the locked graph in `src-tauri/Cargo.lock` contains 386 packages including the application crate. Cargo metadata reported a license expression for every registry package; the application crate itself has no declared license. The final SBOM records the resolved graph and package license expressions.
+- **Icons and raster assets:** `src-tauri/icons/*` are MultiAI branded application artwork and appear to be project-specific. The owner must confirm their rights along with the source. Lucide React icons are third-party ISC-licensed assets included in the frontend bundle and must retain the ISC notice. Unused Vite/React scaffold artwork and `src/assets/hero.png` had no provenance recorded and were removed from the current tree; their old history remains subject to the repository's history constraints.
+- **Fonts:** no separately bundled font files were found. The interface uses system font stacks.
+- **Redistributed components:** no provider CLI executable is intentionally bundled. Tauri and other compiled dependencies remain subject to their upstream notices. Final installer contents need the same post-build scan and package inspection.
 
-## MIT assessment
+## Compatibility and decision
 
-MIT is compatible with the project's permissively licensed dependency ecosystem in principle, but dependency compatibility does not establish ownership of this repository's source or artwork. The owner must confirm rights and fill in the copyright holder and year in `LICENSE.draft`. Until then, do not rename the draft to `LICENSE`, advertise an MIT license, or publish a source/binary release as MIT-licensed.
+MIT can be used for owner-authored application code after the owner confirms rights. It cannot replace third-party licenses for Lucide, Tauri, or other dependencies. No MIT license has been granted and the beta release is blocked until the owner confirms source and branded icon rights.
+
+The owner confirmation required is: **Do you hold the rights to license all project-authored source and the MultiAI branded icons under MIT, with no other contributor whose permission is missing?** The final `LICENSE` must use the owner's chosen public copyright holder and year after confirmation.
