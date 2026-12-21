@@ -14,7 +14,7 @@ Automated verification: 7 Node tests and 12 Rust tests pass. These cover legacy 
 
 The Windows x64 NSIS beta installer passed isolated install, launch, and uninstall, and was published on December 21, 2026. The MSI install returned 1603 in the available non-elevated environment and is excluded. Claude CLI authentication was not initiated.
 
-Public GitHub API snapshot after the first beta release: 0 stars, 0 forks, 0 open issues, 1 pre-release, 0 asset downloads, 1 open pull request (not merged), and 1 listed contributor (the owner). No external merged pull request, verified user count, or dependent-project count is available.
+Public GitHub API snapshot after the first beta release: 0 stars, 0 forks, 0 open issues, 1 pre-release, 1 installer download, 1 open pull request (not merged), and 1 listed contributor (the owner). The installer download was the maintainer's anonymous release-integrity check and is not evidence of community adoption. No external merged pull request, verified user count, or dependent-project count is available.
 
 ## Roadmap
 
@@ -24,7 +24,7 @@ Continue qualification with authenticated Claude use when an owner-authorized se
 
 ### A. Tell us about the project's reach and impact
 
-MultiAI is an early-stage desktop project for developers who work across several local projects and AI coding command-line tools. It addresses a practical workflow problem: switching between projects and agent sessions while keeping each agent's native session separate. The Windows desktop app implements Codex CLI and Claude Code adapters, project/profile-scoped history, profile priority, and local workspace management. The project has passed a text-only Codex desktop request/follow-up and cancellation smoke check and has a public Windows x64 NSIS beta installer. As of December 21, 2026, the public repository has 0 stars, 0 forks, 1 pre-release with 0 downloads at snapshot time, 1 open (unmerged) pull request, and one listed contributor, the owner. I do not have verified user or dependent-project metrics, so I am not claiming adoption or ecosystem dependency. I would welcome an exception review based on the workflow gap it addresses and its open-source roadmap.
+MultiAI is an early-stage desktop project for developers who work across several local projects and AI coding command-line tools. It addresses a practical workflow problem: switching between projects and agent sessions while keeping each agent's native session separate. The Windows desktop app implements Codex CLI and Claude Code adapters, project/profile-scoped history, profile priority, and local workspace management. The project has passed a text-only Codex desktop request/follow-up, cancellation, and post-restart continuation smoke check and has a public Windows x64 NSIS beta installer. As of December 21, 2026, the public repository has 0 stars, 0 forks, 1 pre-release, 1 installer download (the maintainer's integrity check), 1 open (unmerged) pull request, and one listed contributor, the owner. I do not have verified user or dependent-project metrics, so I am not claiming adoption or ecosystem dependency. I would welcome an exception review based on the workflow gap it addresses and its open-source roadmap.
 
 ### B. How will you use the subscription for your project?
 
